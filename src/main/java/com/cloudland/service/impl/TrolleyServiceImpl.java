@@ -93,6 +93,24 @@ public class TrolleyServiceImpl extends ServiceImpl<TrolleyMapper, Trolley> impl
 
     @Override
     public Result addTrolley(Trolley trolley) {
+        // 归属校验：购物车条目强制归属当前登录用户，忽略客户端传入的 uId，
+        // 避免把商品加进别人的购物车（与 addOrder 的归属处理保持一致）。
+        Integer uid = (Integer) request.getAttribute(MyInterceptor.ATTR_USER_ID);
+        if (uid != null) {
+            trolley.setUId(uid);
+        }
+        // 入参校验：pId/num 缺失或指向不存在的商品/土地时插入脏行，
+        // 后续 selectTrolley 组装 VO 会 NPE（500）。这里提前拒绝。
+        if (trolley.getPId() == null || trolley.getNum() == null) {
+            return new Result(Code.ADD_ERR, null, Msg.ADD_ERR);
+        }
+        if (trolley.getNum() == -1) {
+            if (landMapper.selectById(trolley.getPId()) == null) {
+                return new Result(Code.ADD_ERR, null, Msg.ADD_ERR);
+            }
+        } else if (productMapper.selectById(trolley.getPId()) == null) {
+            return new Result(Code.ADD_ERR, null, Msg.ADD_ERR);
+        }
         this.baseMapper.insert(trolley);
         return new Result(Code.ADD_OK, null, Msg.ADD_OK);
     }

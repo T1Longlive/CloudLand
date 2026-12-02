@@ -473,21 +473,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-webkit-${{ hashFiles('testing/e2e/package-lock.json') }}
+          key: playwright-webkit-chromium-${{ hashFiles('testing/e2e/package-lock.json') }}
 
-      - name: 安装 WebKit（含系统依赖）
+      - name: 安装 WebKit + Chromium（含系统依赖）
         working-directory: testing/e2e
         # 日志必须落地：这一步失败时 GitHub 只给一句 "exit code 1"，
         # 不把 stderr 写进 step summary 就等于盲修。
         run: |
           set -o pipefail
-          npx playwright install --with-deps webkit 2>&1 | tee /tmp/pw-install.log
+          npx playwright install --with-deps webkit chromium 2>&1 | tee /tmp/pw-install.log
 
       - name: 安装失败时把日志写进摘要
         if: failure()
         run: |
           {
-            echo '### Playwright / WebKit 安装失败'
+            echo '### Playwright / WebKit + Chromium 安装失败'
             echo '```'
             tail -80 /tmp/pw-install.log 2>/dev/null || echo '(没有日志文件)'
             echo '```'

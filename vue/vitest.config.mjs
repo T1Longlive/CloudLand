@@ -1,22 +1,26 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import vue from '@vitejs/plugin-vue2'
 
 /**
  * 前端单测配置（Vitest + jsdom）。
  *
- * 为什么只测 src/utils 与 src/config：
- * 这两处是**纯逻辑**（token 生命周期、登录态缓存、URL 归一化），
- * 出错方式极其隐蔽——缓存没失效会让被禁用的账号还能用 5 分钟，
- * baseUrl 少了 /api 会让全站接口 404（这个坑真踩过）。它们值得单测。
+ * 两层分工：
+ * 1. src/utils 与 src/config：纯逻辑（token 生命周期、登录态缓存、URL 归一化），
+ *    出错极其隐蔽——缓存没失效会让被禁用的账号还能用 5 分钟，
+ *    baseUrl 少了 /api 会让全站接口 404（这个坑真踩过）。
+ * 2. src/components 的交互逻辑（表单校验、倒计时、登录/注册提交）：
+ *    这类逻辑"渲染得出来但点下去不对"，只靠 E2E 定位成本高；
+ *    组件测试能在毫秒级把每个校验分支钉死。
  *
- * 为什么不测 .vue 组件：
- * 组件行为（渲染、交互、路由守卫）已有 7 条 Playwright E2E 覆盖，
- * 再用 @vue/test-utils 重写一遍，等于用两套机制测同一件事，
- * 改一次 UI 要修两处，收益远低于成本。覆盖率口径也只统计上面两个目录，
- * 不拿组件去稀释分母——那会让阈值变成自欺欺人的数字。
+ * 仍然不用组件测试替代 E2E：真实路由跳转、样式、跨页流程由 Playwright 负责，
+ * 覆盖率口径也只统计 utils/config，不让组件测试去稀释阈值。
  */
 export default defineConfig({
+  plugins: [vue()],
   resolve: {
+    // 源码里的 SFC 引用不带 .vue 后缀（vue-cli 默认支持），Vitest 需要显式声明
+    extensions: ['.mjs', '.js', '.json', '.vue'],
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },

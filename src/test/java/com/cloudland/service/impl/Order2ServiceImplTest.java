@@ -1,5 +1,6 @@
 package com.cloudland.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.cloudland.Interceptor.MyInterceptor;
 import com.cloudland.controller.result.Code;
 import com.cloudland.controller.result.Result;
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -214,18 +216,16 @@ class Order2ServiceImplTest {
     }
 
     @Test
-    @DisplayName("土地下单把 status 从 1 锁到 0，并写入未支付初始状态")
+    @DisplayName("土地下单用条件更新原子锁地（status=1 → 0）")
     void landOrderLocksLand() {
         loginAs(5, 0);
-        when(landMapper.selectById(10)).thenReturn(land(10, 100.0, 1));
+        when(landMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
         Order2 input = order(null, 10, -1, 5, null);
 
         Result result = orderService.addOrder(input);
 
         assertThat(result.getCode()).isEqualTo(Code.ADD_OK);
-        ArgumentCaptor<Land> captor = ArgumentCaptor.forClass(Land.class);
-        verify(landMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getStatus()).isEqualTo(0);
+        verify(landMapper).update(isNull(), any(UpdateWrapper.class));
         assertThat(input.getStatus()).isEqualTo(0);
         assertThat(input.getDel()).isEqualTo(0);
         assertThat(input.getCreateTime()).isNotNull();
@@ -233,10 +233,10 @@ class Order2ServiceImplTest {
     }
 
     @Test
-    @DisplayName("已被锁定的土地拒绝重复下单，且不写订单")
+    @DisplayName("已被锁定的土地（条件更新影响 0 行）拒绝重复下单，且不写订单")
     void lockedLandIsRejected() {
         loginAs(5, 0);
-        when(landMapper.selectById(10)).thenReturn(land(10, 100.0, 0));
+        when(landMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(0);
 
         Result result = orderService.addOrder(order(null, 10, -1, 5, null));
 

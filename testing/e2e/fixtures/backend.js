@@ -128,6 +128,20 @@ class Backend {
     return true;
   }
 
+  // ---------- 登录（供"改密后用新密码登录"这类断言使用） ----------
+  /** 用任意手机号/密码登录，返回原始响应体（不做成功断言，交给用例）
+   *
+   * 刻意不带 code 头：这里验证的是"密码凭据"本身。
+   * 带上万能验证码会让服务端走验证码通道，把"旧密码还能不能登录"测成假阴性。
+   */
+  async loginWithPassword(phone, password) {
+    const resp = await this.context.post('user/login', {
+      data: { phone, password },
+      headers: { frond: 'true' },
+    });
+    return resp.json();
+  }
+
   // ---------- 产品 ----------
   /** 取一个已存在的合作商 id：product.a_id 是 NOT NULL 外键，造产品必须带上 */
   async firstAccountId() {
@@ -198,6 +212,56 @@ class Backend {
     const body = await resp.json();
     if (body.code !== 10002) {
       throw new Error(`产品清理失败：${JSON.stringify(body)}`);
+    }
+  }
+
+  // ---------- 土地 ----------
+  /** 造一块可租土地：新增接口要求同时带资料包与图片，缺一个回读就会 NPE */
+  async createRentableLand({ name, price = 10.0 } = {}) {
+    const token = await this.tokenFor('admin');
+    const landName = name || `E2E土地-${uniqueSuffix()}`;
+    const admin = await this.findUserByPhone(SEED_ACCOUNTS.admin.phone);
+    const employee = await this.findUserByPhone(SEED_ACCOUNTS.employee.phone);
+    if (!admin?.id || !employee?.id) {
+      throw new Error('缺少管理员/员工账号，无法造土地');
+    }
+
+    const resp = await this.context.post('land', {
+      multipart: {
+        land: JSON.stringify({
+          landName,
+          landType: 1,
+          description: 'E2E 自动化测试造数，跑完即删',
+          address: '510000,510100,510101',
+          ordered: 100,
+          price,
+          aId: admin.id,
+          status: 1,
+          area: 100.0,
+          employeeId: employee.id,
+          detailedAddress: '成都市武侯区天府大道 2 号 E2E',
+        }),
+        landFiles: { name: 'land.txt', mimeType: 'text/plain', buffer: Buffer.from('e2e land file') },
+        imageFiles: { name: 'land.png', mimeType: 'image/png', buffer: TINY_PNG },
+      },
+      headers: { token, frond: 'true' },
+    });
+    const body = await resp.json();
+    if (body.code !== 10001 || !body.data?.id) {
+      throw new Error(`土地造数失败：${JSON.stringify(body)}`);
+    }
+    return { id: body.data.id, landName, price: Number(body.data.price ?? price) };
+  }
+
+  async deleteLand(id) {
+    const token = await this.tokenFor('admin');
+    const resp = await this.context.delete('land', {
+      data: [id],
+      headers: { token, frond: 'true' },
+    });
+    const body = await resp.json();
+    if (body.code !== 10002) {
+      throw new Error(`土地清理失败：${JSON.stringify(body)}`);
     }
   }
 }

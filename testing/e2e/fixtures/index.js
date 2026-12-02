@@ -49,6 +49,17 @@ const test = base.extend({
     }
   },
 
+  /** 一条用例专属的、可租土地：跑完删除 */
+  stockedLand: async ({ backend }, use) => {
+    const land = await backend.createRentableLand();
+    await use(land);
+    try {
+      await backend.deleteLand(land.id);
+    } catch (error) {
+      console.warn(`[cleanup] 土地 ${land.id} 清理失败：${error.message}`);
+    }
+  },
+
   /** seed 客户账号（只读：不改资料、不禁用，否则下一条用例连坐） */
   seedCustomer: async ({}, use) => {
     await use(SEED_ACCOUNTS.customer);

@@ -4,7 +4,7 @@ import json
 
 # 1x1 透明 PNG：新增产品接口强制要一张图（@RequestParam MultipartFile productImg），
 # 用最小合法文件，不必在仓库里存二进制素材。
-_TINY_PNG = base64.b64decode(
+TINY_PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 )
 
@@ -37,7 +37,28 @@ class ProductService:
         return self.client.post(
             "/product",
             data={"product": json.dumps(product, ensure_ascii=False)},
-            files={"productImg": ("test.png", _TINY_PNG, "image/png")},
+            files={"productImg": ("test.png", TINY_PNG, "image/png")},
+        )
+
+    def update(self, product: dict, image: bytes = None):
+        """修改产品（ADMIN_RULES）。
+
+        不传 image 时后端只做 updateById，不会动已存在的图片
+        （沙箱回滚库存只需 `{"id": pid, "num": 原库存}`）。
+
+        传 image 时走"换图"路径：后端先删旧图再存新图。
+        注意产品 JSON 里必须带上旧 `img` 字段 —— 后端用它定位要删除的旧文件，
+        缺了会 NPE，这是该接口的既有契约。
+        """
+        if image is None:
+            return self.client.put(
+                "/product",
+                data={"product": json.dumps(product, ensure_ascii=False)},
+            )
+        return self.client.put(
+            "/product",
+            data={"product": json.dumps(product, ensure_ascii=False)},
+            files={"productImg": ("new.png", image, "image/png")},
         )
 
     def delete(self, ids):

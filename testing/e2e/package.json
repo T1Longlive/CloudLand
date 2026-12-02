@@ -9,7 +9,7 @@
     "test:ui": "playwright test --ui",
     "test:login": "playwright test tests/login.spec.js",
     "report": "playwright show-report",
-    "install:browsers": "playwright install --with-deps webkit"
+    "install:browsers": "playwright install --with-deps webkit chromium"
   },
   "devDependencies": {
     "@playwright/test": "1.59.1"

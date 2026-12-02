@@ -59,6 +59,14 @@ class UserService:
             json={"oldPassword": old_password, "newPassword": new_password},
         )
 
+    def send_code(self, user: dict):
+        """发送邮箱验证码（POST /user/code，免认证）。
+
+        后端会用 phone 反查邮箱（或直接用传入的 mail），把 6 位验证码写进 Redis
+        再发邮件；邮件发不出去只影响 SEND_MAIL_* 业务码，验证码已经在 Redis 里了。
+        """
+        return self.client.post("/user/code", json=user)
+
     def delete(self, ids):
         """批量删除用户（ADMIN_RULES，需 power>=1）。"""
         return self.client.delete("/user", json=list(ids))

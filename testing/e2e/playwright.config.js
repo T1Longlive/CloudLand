@@ -49,7 +49,9 @@ module.exports = defineConfig({
     // 失败才留证据：trace 能回放每一步 DOM 快照，是定位"假 flaky"的唯一靠谱手段
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    // 录像依赖 ffmpeg 二进制；用系统浏览器（E2E_BROWSER=edge）做本机冒烟时可 E2E_VIDEO=off 关掉，
+    // CI 仍默认保留失败录像。
+    video: process.env.E2E_VIDEO === 'off' ? 'off' : 'retain-on-failure',
     actionTimeout: 10_000,
   },
 
@@ -60,7 +62,14 @@ module.exports = defineConfig({
       name: 'webkit',
       use: { ...devices['Desktop Safari'], viewport: VIEWPORT },
     },
-    // 交叉验证可选：Windows 本机有 Edge 时用 E2E_BROWSER=edge 打开，多一个内核的样本
+    {
+      // Chromium 补充样本：WebKit 与 Chromium 对 flex/滚动/下载的处理差异，
+      // 是"本地绿、用户白屏"的常见来源（尤其文件下载与 history 路由）。
+      // 两个内核跑同一套用例，UI 回归能第一时间暴露跨浏览器问题。
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], viewport: VIEWPORT },
+    },
+    // 交叉验证可选：Windows 本机有 Edge 时用 E2E_BROWSER=edge 打开，再多一个内核的样本
     ...(process.env.E2E_BROWSER === 'edge'
       ? [{ name: 'msedge', use: { ...devices['Desktop Edge'], channel: 'msedge', viewport: VIEWPORT } }]
       : []),

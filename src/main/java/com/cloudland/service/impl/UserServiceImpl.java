@@ -104,6 +104,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
         log.info("密码登录");
         String code = request.getHeader("code");
+        // 验证码通道：先校验并消费验证码；是否还需要密码由下面的 hasPassword 决定
+        // （纯验证码登录可以不带密码，密码登录则必须验密码）。
+        boolean codeVerified = false;
         if (code != null) {
             String mail = selectByEmail(user);
             if (mail == null) {
@@ -115,6 +118,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                 return new Result(Code.CODE_ERR, null, Msg.CODE_ERR);
             }
             redisTemplate.delete(mail);
+            codeVerified = true;
         }
 
         queryWrapper.eq("phone", user.getPhone());
@@ -122,7 +126,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         if (result == null) {
             return new Result(Code.PHONE_NO_EXIST, null, Msg.PHONE_NO_EXIST);
         }
-        if (!passwordEncoder.matches(user.getPassword(), result.getPassword())) {
+        // 两种凭据的判定规则：
+        // - 只带验证码（密码为空）：验证码即凭据，跳过密码校验；
+        // - 带了密码：密码必须正确，不能因为同时带了验证码就放行
+        //   （否则"错误密码 + 万能验证码"就能登录）。
+        boolean hasPassword = user.getPassword() != null && !user.getPassword().isEmpty();
+        if (hasPassword) {
+            if (!passwordEncoder.matches(user.getPassword(), result.getPassword())) {
+                return new Result(Code.PASSWORD_ERR, null, Msg.PASSWORD_ERR);
+            }
+        } else if (!codeVerified) {
             return new Result(Code.PASSWORD_ERR, null, Msg.PASSWORD_ERR);
         }
         if (result.getStatus() == 0) {

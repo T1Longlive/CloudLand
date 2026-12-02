@@ -56,21 +56,30 @@ def _order_of(customer, order_id):
     return hit
 
 
-def _create_unpaid_order_with_trade_mapping(customer, product, redis_client):
-    """造一条未支付订单并发起支付，返回 (order_id, out_trade_no)。
+def _new_trade_no(redis_client, before):
+    """从"下单+发起支付"新增的 Redis 键里取出交易号。"""
+    new_keys = set(redis_client.keys(TRADE_KEY_PATTERN)) - before
+    assert len(new_keys) == 1, f"应新增恰好一个交易映射，实际 {new_keys}"
+    return new_keys.pop()[len(TRADE_KEY_PREFIX):]
+
+
+def _create_unpaid_order_with_trade_mapping(box, redis_client):
+    """在沙箱里造一条未支付订单并发起支付，返回 (order_id, out_trade_no)。
 
     为什么不直接把映射写进 Redis：映射由 `saveTradeMapping` 写入，里面有归属校验。
     手工塞 Redis 等于绕过被测代码，测出来的"通"没有意义。
+
+    为什么不在用例末尾手工删单：回调用例会先把订单改成已支付，而删已支付订单
+    只做软删（del=1），库存不会回补 —— 那样每跑一次就永久吃掉共享产品的一件库存。
+    这里统一交给 OrderSandbox.rollback：先删单，再按快照强制恢复库存，最后删产品。
     """
     before = set(redis_client.keys(TRADE_KEY_PATTERN))
 
-    create = customer.order.create(product["id"], 1)
-    assert create.json()["code"] == 10001, f"下单失败：{create.text[:300]}"
-    latest = customer.order.my_orders(0).json()["data"][0]
-    order_id = latest["id"]
-    assert latest["status"] == 0, f"新建订单应为未支付，实际 status={latest['status']}"
+    order = box.place()
+    assert order is not None, "沙箱下单失败，无法构造待支付订单"
+    order_id = order["id"]
 
-    pay = customer.pay.pay([order_id])
+    pay = box.customer.pay.pay([order_id])
     assert pay.json()["code"] == 10001, f"发起支付失败：{pay.text[:300]}"
 
     new_keys = set(redis_client.keys(TRADE_KEY_PATTERN)) - before
@@ -84,20 +93,16 @@ class TestAlipayNotify:
     @allure.story("合法回调置为已支付，且重复投递幂等")
     @pytest.mark.p0
     def test_notify_marks_order_paid_and_is_idempotent(
-        self, customer, anon, sellable_product, redis_client
+        self, customer, anon, product_order_sandbox, redis_client
     ):
         _require_signer()
-        if sellable_product is None:
-            pytest.skip("库中没有库存>=1 且上架的产品，无法造未支付订单")
+        box = product_order_sandbox(stock=1, price=1.0)
 
         before = set(redis_client.keys(TRADE_KEY_PATTERN))
-        order_id = None
         try:
-            order_id, out_trade_no = _create_unpaid_order_with_trade_mapping(
-                customer, sellable_product, redis_client
-            )
+            order_id, out_trade_no = _create_unpaid_order_with_trade_mapping(box, redis_client)
             params = sign_params(
-                build_notify_params(out_trade_no, total_amount=str(sellable_product["price"]))
+                build_notify_params(out_trade_no, total_amount=str(box.price))
             )
 
             with allure.step("裸客户端投递（不带 token）→ 返回 success"):
@@ -132,27 +137,21 @@ class TestAlipayNotify:
         finally:
             for key in set(redis_client.keys(TRADE_KEY_PATTERN)) - before:
                 redis_client.delete(key)
-            if order_id is not None:
-                customer.order.delete(order_id)
 
     @allure.story("签名后被篡改的通知被拒绝")
     @pytest.mark.p0
     def test_notify_rejects_tampered_payload(
-        self, customer, anon, sellable_product, redis_client
+        self, customer, anon, product_order_sandbox, redis_client
     ):
         _require_signer()
-        if sellable_product is None:
-            pytest.skip("库中没有库存>=1 且上架的产品，无法造未支付订单")
+        box = product_order_sandbox(stock=1, price=1.0)
 
         before = set(redis_client.keys(TRADE_KEY_PATTERN))
-        order_id = None
         try:
-            order_id, out_trade_no = _create_unpaid_order_with_trade_mapping(
-                customer, sellable_product, redis_client
-            )
+            order_id, out_trade_no = _create_unpaid_order_with_trade_mapping(box, redis_client)
             # 关键动作：先签，再改。改完签名就对不上了——这是"伪造通知"的最小形态。
             signed = build_notify_params(
-                out_trade_no, total_amount=str(sellable_product["price"])
+                out_trade_no, total_amount=str(box.price)
             )
             tampered = sign_params(signed)
             tampered["total_amount"] = "0.01"
@@ -174,24 +173,18 @@ class TestAlipayNotify:
         finally:
             for key in set(redis_client.keys(TRADE_KEY_PATTERN)) - before:
                 redis_client.delete(key)
-            if order_id is not None:
-                customer.order.delete(order_id)
 
     @allure.story("非 TRADE_SUCCESS 通知不置为已支付")
     @pytest.mark.p1
     def test_notify_ignores_non_success_status(
-        self, customer, anon, sellable_product, redis_client
+        self, customer, anon, product_order_sandbox, redis_client
     ):
         _require_signer()
-        if sellable_product is None:
-            pytest.skip("库中没有库存>=1 且上架的产品，无法造未支付订单")
+        box = product_order_sandbox(stock=1, price=1.0)
 
         before = set(redis_client.keys(TRADE_KEY_PATTERN))
-        order_id = None
         try:
-            order_id, out_trade_no = _create_unpaid_order_with_trade_mapping(
-                customer, sellable_product, redis_client
-            )
+            order_id, out_trade_no = _create_unpaid_order_with_trade_mapping(box, redis_client)
             # 签名合法、状态还没成功：这才是"提前到货"的通知，必须被忽略而不是被信任。
             params = sign_params(
                 build_notify_params(out_trade_no, trade_status="WAIT_BUYER_PAY")
@@ -206,5 +199,76 @@ class TestAlipayNotify:
         finally:
             for key in set(redis_client.keys(TRADE_KEY_PATTERN)) - before:
                 redis_client.delete(key)
-            if order_id is not None:
-                customer.order.delete(order_id)
+
+
+@allure.feature("支付回调")
+class TestPostPaymentState:
+    """支付成功之后的资源状态：这是对账时最容易出错、也最难事后修复的一段。"""
+
+    @allure.story("产品订单支付后：库存不二次扣减，删单为软删")
+    @pytest.mark.p0
+    def test_paid_product_order_state_is_consistent(
+        self, customer, anon, product_order_sandbox, redis_client
+    ):
+        _require_signer()
+        box = product_order_sandbox(stock=2, price=1.0)
+        before = set(redis_client.keys(TRADE_KEY_PATTERN))
+        try:
+            order_id, out_trade_no = _create_unpaid_order_with_trade_mapping(box, redis_client)
+            stock_after_order = box.value()
+            assert stock_after_order == 1, "下单时就该扣掉 1 件库存"
+
+            params = sign_params(
+                build_notify_params(out_trade_no, total_amount=str(box.price))
+            )
+            assert anon.pay.notify(params).text.strip() == "success"
+
+            paid = _order_of(customer, order_id)
+            assert paid["status"] == 1 and paid["payTime"], "支付回调未正确落库"
+
+            with allure.step("回调只改状态，不能再扣一次库存"):
+                assert box.value() == stock_after_order, (
+                    f"回调后库存从 {stock_after_order} 变成 {box.value()}，存在重复扣减"
+                )
+
+            with allure.step("删除已支付订单：软删（列表隐藏），库存不回补"):
+                deleted = customer.order.delete(order_id)
+                assert deleted.json()["code"] == 10002, f"删单失败：{deleted.text[:300]}"
+                listed = customer.order.my_orders(0).json()["data"]
+                assert all(o["id"] != order_id for o in listed), "软删后不应出现在我的订单"
+                assert box.value() == stock_after_order, "已支付订单删单不应回补库存"
+
+            with allure.step("后台仍能查到这条历史订单（记录未被物理删除）"):
+                records = box.admin.order.page({"id": order_id}).json()["data"]["records"]
+                assert any(r["id"] == order_id for r in records), (
+                    "已支付订单被物理删除，对账时无法追溯"
+                )
+        finally:
+            for key in set(redis_client.keys(TRADE_KEY_PATTERN)) - before:
+                redis_client.delete(key)
+
+    @allure.story("土地订单支付后：土地保持不可再租")
+    @pytest.mark.p0
+    def test_paid_land_order_keeps_land_locked(
+        self, customer, anon, land_order_sandbox, redis_client
+    ):
+        _require_signer()
+        box = land_order_sandbox()
+        before = set(redis_client.keys(TRADE_KEY_PATTERN))
+        try:
+            order = box.place(num=-1)
+            pay = box.customer.pay.pay([order["id"]])
+            assert pay.json()["code"] == 10001, f"发起支付失败：{pay.text[:300]}"
+            out_trade_no = _new_trade_no(redis_client, before)
+
+            params = sign_params(build_notify_params(out_trade_no, total_amount="10.0"))
+            assert anon.pay.notify(params).text.strip() == "success"
+
+            assert _order_of(customer, order["id"])["status"] == 1
+            assert box.value() == 0, "支付成功后土地仍是锁定状态（租约生效）"
+
+            deleted = box.customer.order.delete(order["id"])
+            assert deleted.json()["code"] == 10002
+        finally:
+            for key in set(redis_client.keys(TRADE_KEY_PATTERN)) - before:
+                redis_client.delete(key)

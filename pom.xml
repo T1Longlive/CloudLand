@@ -132,8 +132,11 @@
                     </excludes>
                 </configuration>
             </plugin>
-            <!-- 覆盖率度量：先产出基线报告，阈值(check)待基线收敛后再加，
-                 否则一上线就天天红，等于没装门禁 -->
+            <!-- 覆盖率度量：产出报告 + 回归门禁。
+                 阈值不是"理想覆盖率"，而是当前基线（行 26.8% / 分支 9.4% / 指令 15.6%）
+                 略低一档的下限：作用是拦住"覆盖率明显倒退"，不是要求一次补齐。
+                 等基线随单测增加而上升，再逐步抬高这三个数字。
+                 绑定 test 阶段：CI 的单元作业跑的是 `mvn test`，绑 verify 等于没装门禁。 -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -151,6 +154,37 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.25</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.08</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>INSTRUCTION</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.14</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

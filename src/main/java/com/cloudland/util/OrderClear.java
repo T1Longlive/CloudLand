@@ -34,10 +34,14 @@ public class OrderClear {
                     land.setStatus(1);
                     landMapper.updateById(land);
                 } else {
+                    // 产品已删除的历史订单没有库存可回补；直接跳过回补但要继续删单，
+                    // 否则一次 NPE 会让整轮定时清理事务回滚，所有超时订单都清不掉。
                     Product product = productMapper.selectById(order.getPId());
-                    product.setId(order.getPId());
-                    product.setNum(product.getNum() + order.getNum());
-                    productMapper.updateById(product);
+                    if (product != null) {
+                        product.setId(order.getPId());
+                        product.setNum(product.getNum() + order.getNum());
+                        productMapper.updateById(product);
+                    }
                 }
                 order2Mapper.deleteById(order);
             }

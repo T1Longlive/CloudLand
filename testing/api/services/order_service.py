@@ -41,6 +41,17 @@ class OrderService:
             },
         )
 
+    def download(self, order: dict = None):
+        """导出订单 Excel（POST /order/download，ADMIN_RULES）。
+
+        返回的是二进制流而不是 JSON：用例要断言 `Content-Disposition` 与
+        文件头（xlsx 是 zip，前两字节 PK），不能用 resp.json()。
+        """
+        return self.client.post(
+            "/order/download",
+            data={"order": json.dumps(order or {}, ensure_ascii=False)},
+        )
+
     def update_status(self, ids, status: int, time: bool = False):
         """批量改订单状态（ADMIN_RULES）。"""
         return self.client.put(

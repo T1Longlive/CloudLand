@@ -205,10 +205,14 @@ public class Order2ServiceImpl extends ServiceImpl<Order2Mapper, Order2> impleme
                 land.setStatus(1);
                 landMapper.updateById(land);
             } else {
+                // 产品可能已被删除（历史订单/后台清理），此时没有库存可回补。
+                // 不能直接 product.setId(...)：会 NPE，导致这条订单永远删不掉。
                 Product product = productMapper.selectById(order.getPId());
-                product.setId(order.getPId());
-                product.setNum(product.getNum() + order.getNum());
-                productMapper.updateById(product);
+                if (product != null) {
+                    product.setId(order.getPId());
+                    product.setNum(product.getNum() + order.getNum());
+                    productMapper.updateById(product);
+                }
             }
             orderMapper.deleteById(order);
         }
@@ -292,14 +296,16 @@ public class Order2ServiceImpl extends ServiceImpl<Order2Mapper, Order2> impleme
             order.setUId(uid);
         }
         if (order.getNum() == -1) {
-            LandVO landVO = landMapper.selectById(order.getPId());
-            if (landVO.getStatus() == 0) {
+            // 原子锁地：把"先读 status 再写 status"合成一条带条件的 UPDATE。
+            // 并发下两个请求可能都读到 status=1，但只有第一行更新成功（affected rows=1），
+            // 另一个拿到 0 必须失败——否则同一块地会被租出去两次。
+            int locked = landMapper.update(null, Wrappers.<Land>update()
+                    .eq("id", order.getPId())
+                    .eq("status", 1)
+                    .set("status", 0));
+            if (locked == 0) {
                 return new Result(Code.ADD_ERR, null, Msg.ADD_ERR);
             }
-            Land land = new Land();
-            land.setId(order.getPId());
-            land.setStatus(0);
-            landMapper.updateById(land);
         } else {
             Product product = new Product();
             Product product1 = productMapper.selectById(order.getPId());

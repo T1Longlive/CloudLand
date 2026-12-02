@@ -122,9 +122,14 @@ def _stock_of(anon, pid: int) -> float:
 
 
 def _cleanup_orders(customer, pid: int):
-    """删掉本轮产生的订单（未支付 → 硬删，库存回滚）。"""
+    """删掉本轮产生的订单（未支付 → 硬删，库存回滚）。
+
+    注意字段名：Jackson 把 getPId() 序列化成 `pid`（不是 pId）。
+    这里曾经只认 pId，清理永远匹配不到，于是每轮订单都留在库里，
+    产品随后被删 → 变成一批指向不存在产品的孤儿订单（每次跑全量多出 60 多条）。
+    """
     for record in customer.order.my_orders(0).json()["data"]:
-        if record.get("pId") == pid:
+        if record.get("pid", record.get("pId")) == pid:
             customer.order.delete(record["id"])
 
 
