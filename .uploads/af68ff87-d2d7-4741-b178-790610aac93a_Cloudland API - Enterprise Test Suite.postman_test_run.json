@@ -1,0 +1,1466 @@
+{
+	"id": "bf0b1ce5-41f2-4baf-a761-222ac5017f1f",
+	"name": "Cloudland API - Enterprise Test Suite",
+	"timestamp": "2026-12-02T09:30:36.860Z",
+	"collection_id": "23871278-08b6894d-0653-45b7-a1f0-3a91c1658a98",
+	"folder_id": 0,
+	"environment_id": "317ae0f1-5114-4b5c-83b2-ad6f271127db",
+	"totalPass": 106,
+	"totalFail": 2,
+	"results": [
+		{
+			"id": "a9c2e536-29ce-4995-b124-144133e418c8",
+			"name": "Health - Actuator",
+			"url": "http://localhost:9090/api/actuator/health",
+			"time": 539,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"应用状态为 UP": true,
+				"健康响应为 JSON": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"应用状态为 UP": {
+					"pass": 1,
+					"fail": 0
+				},
+				"健康响应为 JSON": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				539
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"应用状态为 UP": true,
+					"健康响应为 JSON": true
+				}
+			]
+		},
+		{
+			"id": "bc712dc8-844e-4d24-bf78-233347a049e4",
+			"name": "Land - Page (public)",
+			"url": "http://localhost:9090/api/land/page?pageNum=1&pageSize=5",
+			"time": 13,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true,
+				"返回分页对象": true,
+				"土地列表非空": true,
+				"土地字段契约": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				},
+				"返回分页对象": {
+					"pass": 1,
+					"fail": 0
+				},
+				"土地列表非空": {
+					"pass": 1,
+					"fail": 0
+				},
+				"土地字段契约": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				13
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true,
+					"返回分页对象": true,
+					"土地列表非空": true,
+					"土地字段契约": true
+				}
+			]
+		},
+		{
+			"id": "059e649f-a330-46a6-a6a3-a1b09cc97505",
+			"name": "Land - Detail (public)",
+			"url": "http://localhost:9090/api/land/213",
+			"time": 7,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true,
+				"返回指定土地": true,
+				"土地名称非空": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				},
+				"返回指定土地": {
+					"pass": 1,
+					"fail": 0
+				},
+				"土地名称非空": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				7
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true,
+					"返回指定土地": true,
+					"土地名称非空": true
+				}
+			]
+		},
+		{
+			"id": "cbacac18-0790-4e6e-8a65-748cbc7e85fe",
+			"name": "Product - Page (public)",
+			"url": "http://localhost:9090/api/product/page?pageNum=1&pageSize=5",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true,
+				"产品列表非空": true,
+				"产品字段契约": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				},
+				"产品列表非空": {
+					"pass": 1,
+					"fail": 0
+				},
+				"产品字段契约": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true,
+					"产品列表非空": true,
+					"产品字段契约": true
+				}
+			]
+		},
+		{
+			"id": "d673ba81-4fc3-4e2d-b3fa-2835550631b7",
+			"name": "Product - Detail (public)",
+			"url": "http://localhost:9090/api/product/1",
+			"time": 6,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true,
+				"返回指定产品": true,
+				"产品名称非空": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				},
+				"返回指定产品": {
+					"pass": 1,
+					"fail": 0
+				},
+				"产品名称非空": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true,
+					"返回指定产品": true,
+					"产品名称非空": true
+				}
+			]
+		},
+		{
+			"id": "a1b98c31-fd2c-458d-8226-7653acea05f0",
+			"name": "Login - Customer",
+			"url": "http://localhost:9090/api/user/login",
+			"time": 69,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"登录成功码 20005": true,
+				"不返回密码哈希": true,
+				"token 为标准三段式 JWT": true,
+				"保存客户 token 到变量": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"登录成功码 20005": {
+					"pass": 1,
+					"fail": 0
+				},
+				"不返回密码哈希": {
+					"pass": 1,
+					"fail": 0
+				},
+				"token 为标准三段式 JWT": {
+					"pass": 1,
+					"fail": 0
+				},
+				"保存客户 token 到变量": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				69
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"登录成功码 20005": true,
+					"不返回密码哈希": true,
+					"token 为标准三段式 JWT": true,
+					"保存客户 token 到变量": true
+				}
+			]
+		},
+		{
+			"id": "077a66e9-0f62-4898-ade9-e9a63f417b5f",
+			"name": "Login - Admin",
+			"url": "http://localhost:9090/api/user/login",
+			"time": 67,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"管理员登录成功": true,
+				"管理员 power = 2": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"管理员登录成功": {
+					"pass": 1,
+					"fail": 0
+				},
+				"管理员 power = 2": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				67
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"管理员登录成功": true,
+					"管理员 power = 2": true
+				}
+			]
+		},
+		{
+			"id": "a81739cc-0592-4176-a29a-e5a2dc79526d",
+			"name": "Session - Verify Token (silent login)",
+			"url": "http://localhost:9090/api/user/login",
+			"time": 8,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"续期码 = 20005": true,
+				"返回刷新后的 token": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"续期码 = 20005": {
+					"pass": 1,
+					"fail": 0
+				},
+				"返回刷新后的 token": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				8
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"续期码 = 20005": true,
+					"返回刷新后的 token": true
+				}
+			]
+		},
+		{
+			"id": "3f6a0716-0fd7-4cc1-bdd0-1137c98e3006",
+			"name": "Login - Wrong Password (negative)",
+			"url": "http://localhost:9090/api/user/login",
+			"time": 69,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"密码错误码 = 20002": true,
+				"不返回用户数据": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"密码错误码 = 20002": {
+					"pass": 1,
+					"fail": 0
+				},
+				"不返回用户数据": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				69
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"密码错误码 = 20002": true,
+					"不返回用户数据": true
+				}
+			]
+		},
+		{
+			"id": "36116aad-ad0c-4e4f-91fc-fe8b3ec1c503",
+			"name": "Login - Unknown Account (negative)",
+			"url": "http://localhost:9090/api/user/login",
+			"time": 4,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"账号不存在码 = 20001": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"账号不存在码 = 20001": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"账号不存在码 = 20001": true
+				}
+			]
+		},
+		{
+			"id": "17896f0e-da6c-4554-ad6a-6f22733dfbec",
+			"name": "401 - No Token",
+			"url": "http://localhost:9090/api/user/page?pageNum=1&pageSize=5",
+			"time": 3,
+			"responseCode": {
+				"code": 401,
+				"name": "Unauthorized"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"未认证返回 HTTP 401": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"未认证返回 HTTP 401": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"未认证返回 HTTP 401": true
+				}
+			]
+		},
+		{
+			"id": "22d53580-9d7e-436b-8d18-8f8b19a0ece7",
+			"name": "401 - Invalid Token",
+			"url": "http://localhost:9090/api/user/page?pageNum=1&pageSize=5",
+			"time": 3,
+			"responseCode": {
+				"code": 401,
+				"name": "Unauthorized"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"非法 token 返回 HTTP 401": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"非法 token 返回 HTTP 401": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"非法 token 返回 HTTP 401": true
+				}
+			]
+		},
+		{
+			"id": "d8706807-07aa-4578-a38d-7474ce8eaba7",
+			"name": "403 - Customer calls Admin API",
+			"url": "http://localhost:9090/api/user/page?pageNum=1&pageSize=5",
+			"time": 4,
+			"responseCode": {
+				"code": 403,
+				"name": "Forbidden"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"越权返回 HTTP 403": true,
+				"X-Forbidden-Reason = power": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"越权返回 HTTP 403": {
+					"pass": 1,
+					"fail": 0
+				},
+				"X-Forbidden-Reason = power": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"越权返回 HTTP 403": true,
+					"X-Forbidden-Reason = power": true
+				}
+			]
+		},
+		{
+			"id": "6fa7a54c-3156-4e4c-8aad-4a7622eadbb0",
+			"name": "200 - Admin calls Admin API",
+			"url": "http://localhost:9090/api/user/page?pageNum=1&pageSize=5",
+			"time": 6,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true,
+				"管理员可分页查询用户": true,
+				"分页对象包含 total": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				},
+				"管理员可分页查询用户": {
+					"pass": 1,
+					"fail": 0
+				},
+				"分页对象包含 total": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true,
+					"管理员可分页查询用户": true,
+					"分页对象包含 total": true
+				}
+			]
+		},
+		{
+			"id": "08dfbedf-e18b-41f4-8b0e-b52a943c707e",
+			"name": "Land - Delete",
+			"url": "http://localhost:9090/api/land",
+			"time": 77,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"删除码 = 10002": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"删除码 = 10002": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				77
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"删除码 = 10002": true
+				}
+			]
+		},
+		{
+			"id": "65a0aab8-8975-4175-ad6a-ab6b6af1c157",
+			"name": "Product - Create (multipart)",
+			"url": "http://localhost:9090/api/product",
+			"time": 5,
+			"responseCode": {
+				"code": 500,
+				"name": "Internal Server Error"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": false,
+				"新增码 = 10001": false
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 0,
+					"fail": 1
+				},
+				"新增码 = 10001": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": false,
+					"新增码 = 10001": false
+				}
+			]
+		},
+		{
+			"id": "683d852a-b02a-4b10-a078-0e64f087d786",
+			"name": "Product - Delete",
+			"url": "http://localhost:9090/api/product",
+			"time": 76,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"删除码 = 10002": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"删除码 = 10002": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				76
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"删除码 = 10002": true
+				}
+			]
+		},
+		{
+			"id": "4a18b26a-4a67-4739-a507-eb42137d21ad",
+			"name": "Order - My Orders",
+			"url": "http://localhost:9090/api/order/order",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true,
+				"返回订单数组": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				},
+				"返回订单数组": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true,
+					"返回订单数组": true
+				}
+			]
+		},
+		{
+			"id": "68188865-6867-4f8e-a5e9-aa46d2f09a49",
+			"name": "Order - Page (Admin, land)",
+			"url": "http://localhost:9090/api/order/page?pageNum=1&pageSize=5",
+			"time": 9,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true,
+				"返回分页订单": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				},
+				"返回分页订单": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				9
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true,
+					"返回分页订单": true
+				}
+			]
+		},
+		{
+			"id": "0dd605ec-f75b-49f2-8948-e1de1e9c8791",
+			"name": "Order - Create Land Order (Local)",
+			"url": "http://localhost:9090/api/order",
+			"time": 7,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				7
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true
+				}
+			]
+		},
+		{
+			"id": "c809dd88-ed42-4d81-a691-31c9153f725a",
+			"name": "Order - Export Land Excel (Admin)",
+			"url": "http://localhost:9090/api/order/download",
+			"time": 26,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"返回 Excel 文件": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"返回 Excel 文件": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				26
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"返回 Excel 文件": true
+				}
+			]
+		},
+		{
+			"id": "9d692b04-877b-4e07-a7da-df97d0e73c6d",
+			"name": "Trolley - My Trolley",
+			"url": "http://localhost:9090/api/user/trolley",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true
+				}
+			]
+		},
+		{
+			"id": "42a58128-51ec-43f8-b211-f090ce45b4ff",
+			"name": "Trolley - Add Item (Local)",
+			"url": "http://localhost:9090/api/user/addTrolley",
+			"time": 42,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"新增码 = 10001": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"新增码 = 10001": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				42
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"新增码 = 10001": true
+				}
+			]
+		},
+		{
+			"id": "9363291d-4ece-45e6-ab37-f36824d00de1",
+			"name": "Alipay - Create Payment (Local)",
+			"url": "http://localhost:9090/api/alipay/pay",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true
+				}
+			]
+		},
+		{
+			"id": "18e690ed-8f49-4502-a7e9-253f0ecbc115",
+			"name": "Alipay - Notify Contract",
+			"url": "http://localhost:9090/api/alipay/notify",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"无有效签名时返回 failure": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"无有效签名时返回 failure": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"无有效签名时返回 failure": true
+				}
+			]
+		},
+		{
+			"id": "346dc6b1-4aa6-4ac2-b551-7eb50c176808",
+			"name": "Alipay - Return Contract",
+			"url": "http://localhost:9090/api/alipay/return?out_trade_no=POSTMAN-CONTRACT",
+			"time": 749,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				749
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true
+				}
+			]
+		},
+		{
+			"id": "dfe1886f-80e1-4291-b1ed-9f8417285a55",
+			"name": "Message - Page (Admin)",
+			"url": "http://localhost:9090/api/msg/page?pageNum=1&pageSize=5",
+			"time": 8,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"查询码 = 10004": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"查询码 = 10004": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				8
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"查询码 = 10004": true
+				}
+			]
+		},
+		{
+			"id": "e3e50ee2-7f54-4dad-ae83-3efad5c14c8f",
+			"name": "Message - Leave Message (Local)",
+			"url": "http://localhost:9090/api/msg",
+			"time": 33,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"新增码 = 10001": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"新增码 = 10001": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				33
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"新增码 = 10001": true
+				}
+			]
+		},
+		{
+			"id": "efe52ad8-7482-49fc-a2bd-530d13cb6358",
+			"name": "Message - Subscribe (Local)",
+			"url": "http://localhost:9090/api/msg/mail",
+			"time": 86,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				86
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true
+				}
+			]
+		},
+		{
+			"id": "2a750a2b-51b7-4bc4-b6a8-9a169f1e2ba6",
+			"name": "Message - Push (Local, sends email)",
+			"url": "http://localhost:9090/api/msg/push",
+			"time": 2293,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"HTTP 200": true,
+				"推送码 = 30001": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"HTTP 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"推送码 = 30001": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2293
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"HTTP 200": true,
+					"推送码 = 30001": true
+				}
+			]
+		},
+		{
+			"id": "ddedda9a-6fcd-4059-813a-80c6ddd7138e",
+			"name": "401 - Delete User without Token",
+			"url": "http://localhost:9090/api/user",
+			"time": 3,
+			"responseCode": {
+				"code": 401,
+				"name": "Unauthorized"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"删除用户必须先认证（401）": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"删除用户必须先认证（401）": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"删除用户必须先认证（401）": true
+				}
+			]
+		},
+		{
+			"id": "254ef5a8-9214-41f7-87e9-8a1b1bc16bd7",
+			"name": "401 - Order Page without Token",
+			"url": "http://localhost:9090/api/order/page?pageNum=1&pageSize=5",
+			"time": 3,
+			"responseCode": {
+				"code": 401,
+				"name": "Unauthorized"
+			},
+			"tests": {
+				"响应时间 < 3000ms": true,
+				"订单后台查询必须先认证（401）": true
+			},
+			"testPassFailCounts": {
+				"响应时间 < 3000ms": {
+					"pass": 1,
+					"fail": 0
+				},
+				"订单后台查询必须先认证（401）": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3
+			],
+			"allTests": [
+				{
+					"响应时间 < 3000ms": true,
+					"订单后台查询必须先认证（401）": true
+				}
+			]
+		}
+	],
+	"count": 1,
+	"totalTime": 4240,
+	"collection": {
+		"requests": [
+			{
+				"id": "a9c2e536-29ce-4995-b124-144133e418c8",
+				"method": "GET"
+			},
+			{
+				"id": "bc712dc8-844e-4d24-bf78-233347a049e4",
+				"method": "POST"
+			},
+			{
+				"id": "059e649f-a330-46a6-a6a3-a1b09cc97505",
+				"method": "GET"
+			},
+			{
+				"id": "cbacac18-0790-4e6e-8a65-748cbc7e85fe",
+				"method": "POST"
+			},
+			{
+				"id": "d673ba81-4fc3-4e2d-b3fa-2835550631b7",
+				"method": "GET"
+			},
+			{
+				"id": "a1b98c31-fd2c-458d-8226-7653acea05f0",
+				"method": "POST"
+			},
+			{
+				"id": "077a66e9-0f62-4898-ade9-e9a63f417b5f",
+				"method": "POST"
+			},
+			{
+				"id": "a81739cc-0592-4176-a29a-e5a2dc79526d",
+				"method": "POST"
+			},
+			{
+				"id": "3f6a0716-0fd7-4cc1-bdd0-1137c98e3006",
+				"method": "POST"
+			},
+			{
+				"id": "36116aad-ad0c-4e4f-91fc-fe8b3ec1c503",
+				"method": "POST"
+			},
+			{
+				"id": "17896f0e-da6c-4554-ad6a-6f22733dfbec",
+				"method": "POST"
+			},
+			{
+				"id": "22d53580-9d7e-436b-8d18-8f8b19a0ece7",
+				"method": "POST"
+			},
+			{
+				"id": "d8706807-07aa-4578-a38d-7474ce8eaba7",
+				"method": "POST"
+			},
+			{
+				"id": "6fa7a54c-3156-4e4c-8aad-4a7622eadbb0",
+				"method": "POST"
+			},
+			{
+				"id": "08dfbedf-e18b-41f4-8b0e-b52a943c707e",
+				"method": "DELETE"
+			},
+			{
+				"id": "65a0aab8-8975-4175-ad6a-ab6b6af1c157",
+				"method": "POST"
+			},
+			{
+				"id": "683d852a-b02a-4b10-a078-0e64f087d786",
+				"method": "DELETE"
+			},
+			{
+				"id": "4a18b26a-4a67-4739-a507-eb42137d21ad",
+				"method": "POST"
+			},
+			{
+				"id": "68188865-6867-4f8e-a5e9-aa46d2f09a49",
+				"method": "POST"
+			},
+			{
+				"id": "0dd605ec-f75b-49f2-8948-e1de1e9c8791",
+				"method": "POST"
+			},
+			{
+				"id": "c809dd88-ed42-4d81-a691-31c9153f725a",
+				"method": "POST"
+			},
+			{
+				"id": "9d692b04-877b-4e07-a7da-df97d0e73c6d",
+				"method": "POST"
+			},
+			{
+				"id": "42a58128-51ec-43f8-b211-f090ce45b4ff",
+				"method": "POST"
+			},
+			{
+				"id": "9363291d-4ece-45e6-ab37-f36824d00de1",
+				"method": "POST"
+			},
+			{
+				"id": "18e690ed-8f49-4502-a7e9-253f0ecbc115",
+				"method": "POST"
+			},
+			{
+				"id": "346dc6b1-4aa6-4ac2-b551-7eb50c176808",
+				"method": "GET"
+			},
+			{
+				"id": "dfe1886f-80e1-4291-b1ed-9f8417285a55",
+				"method": "POST"
+			},
+			{
+				"id": "e3e50ee2-7f54-4dad-ae83-3efad5c14c8f",
+				"method": "POST"
+			},
+			{
+				"id": "efe52ad8-7482-49fc-a2bd-530d13cb6358",
+				"method": "POST"
+			},
+			{
+				"id": "2a750a2b-51b7-4bc4-b6a8-9a169f1e2ba6",
+				"method": "POST"
+			},
+			{
+				"id": "ddedda9a-6fcd-4059-813a-80c6ddd7138e",
+				"method": "DELETE"
+			},
+			{
+				"id": "254ef5a8-9214-41f7-87e9-8a1b1bc16bd7",
+				"method": "POST"
+			}
+		]
+	}
+}
