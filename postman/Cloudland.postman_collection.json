@@ -1,0 +1,1619 @@
+{
+  "info": {
+    "name": "Cloudland API - Enterprise Test Suite",
+    "description": "Cloudland（云用地）接口测试集合：按业务域分文件夹，环境隔离，统一断言，写操作与只读冒烟分离。\n\n运行建议：\n- 生产只读：newman run ... --folder \"00 - Public Smoke & Contract\" --folder \"09 - Security Contract (no auth)\"\n- 全量本地：先导入 seed_test_accounts.sql，再运行所有文件夹（写操作会改数据）。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Public Smoke & Contract",
+      "item": [
+        {
+          "name": "Health - Actuator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('应用状态为 UP', function () { pm.expect(b.status).to.eql('UP'); });",
+                  "pm.test('健康响应为 JSON', function () { pm.expect(b).to.be.an('object'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health"
+          },
+          "response": []
+        },
+        {
+          "name": "Land - Page (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });",
+                  "pm.test('返回分页对象', function () { pm.expect(b.data).to.have.property('records'); });",
+                  "pm.test('土地列表非空', function () { pm.expect(b.data.records).to.be.an('array').and.not.empty; });",
+                  "pm.test('土地字段契约', function () { const r=b.data.records[0]; pm.expect(r).to.include.keys('id','landName','price','area','status'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "land",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/land/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Land - Detail (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });",
+                  "pm.test('返回指定土地', function () { pm.expect(b.data.id).to.eql(Number(pm.variables.get('landId'))); });",
+                  "pm.test('土地名称非空', function () { pm.expect(b.data.landName).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/land/{{landId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Product - Page (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });",
+                  "pm.test('产品列表非空', function () { pm.expect(b.data.records).to.be.an('array').and.not.empty; });",
+                  "pm.test('产品字段契约', function () { const r=b.data.records[0]; pm.expect(r).to.include.keys('id','productName','price','num','img'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "product",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/product/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Product - Detail (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });",
+                  "pm.test('返回指定产品', function () { pm.expect(b.data.id).to.eql(Number(pm.variables.get('productId'))); });",
+                  "pm.test('产品名称非空', function () { pm.expect(b.data.productName).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/product/{{productId}}"
+          },
+          "response": []
+        }
+      ],
+      "description": "免认证公开接口：健康检查、土地、产品。可在生产环境只读执行。"
+    },
+    {
+      "name": "01 - Auth & Session",
+      "item": [
+        {
+          "name": "Login - Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('登录成功码 20005', function () { pm.expect(b.code).to.eql(20005); });",
+                  "pm.test('不返回密码哈希', function () { pm.expect(b.data.password).to.be.null; });",
+                  "pm.test('token 为标准三段式 JWT', function () { pm.expect(b.msg).to.be.a('string'); pm.expect(b.msg.split('.')).to.have.lengthOf(3); });",
+                  "pm.collectionVariables.set('token', b.msg);",
+                  "pm.collectionVariables.set('userId', String(b.data.id));",
+                  "pm.test('保存客户 token 到变量', function () { pm.expect(pm.collectionVariables.get('token')).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "frond",
+                "value": "true"
+              },
+              {
+                "key": "remember",
+                "value": "false"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{customerPhone}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('管理员登录成功', function () { pm.expect(b.code).to.eql(20005); });",
+                  "pm.test('管理员 power = 2', function () { pm.expect(b.data.power).to.eql(2); });",
+                  "pm.collectionVariables.set('adminToken', b.msg);",
+                  "pm.collectionVariables.set('adminId', String(b.data.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "frond",
+                "value": "false"
+              },
+              {
+                "key": "remember",
+                "value": "false"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{adminPhone}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Session - Verify Token (silent login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('续期码 = 20005', function () { pm.expect(b.code).to.eql(20005); });",
+                  "pm.test('返回刷新后的 token', function () { pm.expect(b.msg).to.be.a('string'); pm.expect(b.msg.split('.')).to.have.lengthOf(3); });",
+                  "pm.collectionVariables.set('token', b.msg);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "token",
+                "value": "{{token}}"
+              },
+              {
+                "key": "frond",
+                "value": "true"
+              },
+              {
+                "key": "remember",
+                "value": "false"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Wrong Password (negative)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('密码错误码 = 20002', function () { pm.expect(b.code).to.eql(20002); });",
+                  "pm.test('不返回用户数据', function () { pm.expect(b.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "frond",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{customerPhone}}\",\n  \"password\": \"definitely-wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Unknown Account (negative)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('账号不存在码 = 20001', function () { pm.expect(b.code).to.eql(20001); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "frond",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"19999999999\",\n  \"password\": \"whatever\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user/login"
+          },
+          "response": []
+        }
+      ],
+      "description": "登录、token 续期、负向登录。生产环境需要有效测试账号。"
+    },
+    {
+      "name": "02 - Authorization & Security",
+      "item": [
+        {
+          "name": "401 - No Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('未认证返回 HTTP 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "user",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/user/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        },
+        {
+          "name": "401 - Invalid Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('非法 token 返回 HTTP 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "token",
+                "value": "invalid.jwt.token"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "user",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/user/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        },
+        {
+          "name": "403 - Customer calls Admin API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('越权返回 HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('X-Forbidden-Reason = power', function () { pm.expect(pm.response.headers.get('X-Forbidden-Reason')).to.eql('power'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "user",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/user/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Admin calls Admin API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });",
+                  "pm.test('管理员可分页查询用户', function () { pm.expect(b.data.records).to.be.an('array'); });",
+                  "pm.test('分页对象包含 total', function () { pm.expect(b.data).to.have.property('total'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "user",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/user/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        }
+      ],
+      "description": "鉴权边界：401/403、前后台权限矩阵。"
+    },
+    {
+      "name": "03 - Land (Write - Local only)",
+      "item": [
+        {
+          "name": "Land - Create (multipart)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('新增码 = 10001', function () { pm.expect(b.code).to.eql(10001); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "land",
+                  "value": "{\"landName\": \"Postman自动化测试地\", \"landType\": 1, \"description\": \"Postman collection 自动创建\", \"address\": \"510000,510100,510101\", \"ordered\": 100, \"price\": 10, \"aId\": 1, \"status\": 1, \"area\": 100, \"employeeId\": 1, \"detailedAddress\": \"Postman测试\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "landFiles",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "imageFiles",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/land"
+          },
+          "response": []
+        },
+        {
+          "name": "Land - Delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('删除码 = 10002', function () { pm.expect(b.code).to.eql(10002); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  213\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/land"
+          },
+          "response": []
+        }
+      ],
+      "description": "土地写操作：新增/删除。仅对本地或专用测试环境执行。"
+    },
+    {
+      "name": "04 - Product (Write - Local only)",
+      "item": [
+        {
+          "name": "Product - Create (multipart)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('新增码 = 10001', function () { pm.expect(b.code).to.eql(10001); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "product",
+                  "value": "{\"productName\": \"Postman测试产品\", \"description\": \"Postman collection 自动创建\", \"ordered\": 100, \"price\": 9.9, \"status\": 1, \"aId\": 1, \"num\": 100}",
+                  "type": "text"
+                },
+                {
+                  "key": "productImg",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/product"
+          },
+          "response": []
+        },
+        {
+          "name": "Product - Delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('删除码 = 10002', function () { pm.expect(b.code).to.eql(10002); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  1\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/product"
+          },
+          "response": []
+        }
+      ],
+      "description": "产品写操作：新增/删除。仅对本地或专用测试环境执行。"
+    },
+    {
+      "name": "05 - Order",
+      "item": [
+        {
+          "name": "Order - My Orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });",
+                  "pm.test('返回订单数组', function () { pm.expect(b.data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/order/order"
+          },
+          "response": []
+        },
+        {
+          "name": "Order - Page (Admin, land)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });",
+                  "pm.test('返回分页订单', function () { pm.expect(b.data).to.have.property('records'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "order",
+                  "value": "{\"num\":-1}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/order/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Order - Create Land Order (Local)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b=pm.response.json(); pm.test('下单成功或资源已被锁定', function () { pm.expect([10001,10005]).to.include(b.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pId\": \"{{landId}}\",\n  \"num\": -1,\n  \"uId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/order"
+          },
+          "response": []
+        },
+        {
+          "name": "Order - Export Land Excel (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('返回 Excel 文件', function () { pm.expect(pm.response.headers.get('Content-Type')).to.match(/excel|spreadsheet/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "order",
+                  "value": "{\"num\":-1}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/order/download"
+          },
+          "response": []
+        }
+      ],
+      "description": "订单查询、下单、导出。写操作仅本地执行。"
+    },
+    {
+      "name": "06 - Trolley",
+      "item": [
+        {
+          "name": "Trolley - My Trolley",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user/trolley"
+          },
+          "response": []
+        },
+        {
+          "name": "Trolley - Add Item (Local)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('新增码 = 10001', function () { pm.expect(b.code).to.eql(10001); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pId\": \"{{productId}}\",\n  \"num\": 1,\n  \"uId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user/addTrolley"
+          },
+          "response": []
+        }
+      ],
+      "description": "购物车查询与增删。写操作仅本地执行。"
+    },
+    {
+      "name": "07 - Alipay",
+      "item": [
+        {
+          "name": "Alipay - Create Payment (Local)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b=pm.response.json(); pm.test('返回支付宝表单或业务失败码', function () { pm.expect([10001,10005]).to.include(b.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "orderIds",
+                  "value": "1"
+                },
+                {
+                  "key": "totalAmount",
+                  "value": "0.01"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/alipay/pay"
+          },
+          "response": []
+        },
+        {
+          "name": "Alipay - Notify Contract",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('无有效签名时返回 failure', function () { pm.expect(pm.response.text()).to.eql('failure'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "out_trade_no",
+                  "value": "POSTMAN-CONTRACT"
+                },
+                {
+                  "key": "trade_status",
+                  "value": "WAIT_BUYER_PAY"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/alipay/notify"
+          },
+          "response": []
+        },
+        {
+          "name": "Alipay - Return Contract",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('返回业务 JSON', function () { pm.expect(pm.response.json()).to.have.property('code'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/alipay/return?out_trade_no=POSTMAN-CONTRACT"
+          },
+          "response": []
+        }
+      ],
+      "description": "支付下单、同步回跳、异步回调契约。金额由服务端重算。"
+    },
+    {
+      "name": "08 - Message & Subscription",
+      "item": [
+        {
+          "name": "Message - Page (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('查询码 = 10004', function () { pm.expect(b.code).to.eql(10004); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "msg",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/msg/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Message - Leave Message (Local)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('新增码 = 10001', function () { pm.expect(b.code).to.eql(10001); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman QA\",\n  \"mail\": \"postman-qa@cloudland.test\",\n  \"phone\": \"18800000001\",\n  \"msg\": \"Postman 自动化测试留言\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/msg"
+          },
+          "response": []
+        },
+        {
+          "name": "Message - Subscribe (Local)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('首次订阅成功或已订阅', function () { pm.expect([10001,10005]).to.include(pm.response.json().code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mail\": \"postman-subscribe@cloudland.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/msg/mail"
+          },
+          "response": []
+        },
+        {
+          "name": "Message - Push (Local, sends email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const b = pm.response.json();",
+                  "pm.test('推送码 = 30001', function () { pm.expect(b.code).to.eql(30001); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "pushMsg",
+                  "value": "Postman 企业级接口测试推送"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/msg/push"
+          },
+          "response": []
+        }
+      ],
+      "description": "留言、订阅、后台分页与推送。推送会真实发邮件，仅本地执行。"
+    },
+    {
+      "name": "09 - Security Contract (no auth)",
+      "item": [
+        {
+          "name": "401 - Delete User without Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('删除用户必须先认证（401）', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  1\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/user"
+          },
+          "response": []
+        },
+        {
+          "name": "401 - Order Page without Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('订单后台查询必须先认证（401）', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "order",
+                  "value": "{}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/order/page?pageNum=1&pageSize=5"
+          },
+          "response": []
+        }
+      ],
+      "description": "无需账号的安全契约：未认证必须拒绝。可在生产只读执行。"
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "token",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{token}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// 统一运行元数据，便于报告定位",
+          "pm.collectionVariables.set('runTimestamp', new Date().toISOString());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('响应时间 < 3000ms', function () { pm.expect(pm.response.responseTime).to.be.below(3000); });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    }
+  ]
+}

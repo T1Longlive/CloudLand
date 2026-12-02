@@ -1,0 +1,12 @@
+<!doctype html><html lang='zh-CN'><meta charset='utf-8'><title>Cloudland Postman Smoke Report</title>
+<style>body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f5f7fb;color:#1f2937;margin:0;padding:32px}
+.card{max-width:960px;margin:auto;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(15,23,42,.08);overflow:hidden}
+header{background:#0f5132;color:#fff;padding:28px 32px} h1{margin:0 0 8px;font-size:24px} p{margin:0;opacity:.9}
+.stats{display:flex;gap:12px;padding:24px 32px;flex-wrap:wrap} .stat{flex:1;min-width:150px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px}
+.stat b{display:block;font-size:22px;color:#0f5132} table{width:100%;border-collapse:collapse} th,td{padding:12px 16px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:14px}
+th{background:#f8fafc;color:#475569} .ok{color:#15803d;font-weight:700} .bad{color:#b91c1c;font-weight:700}
+footer{padding:18px 32px;color:#64748b;font-size:12px}</style>
+<div class='card'><header><h1>Cloudland Postman 接口冒烟报告</h1><p>环境：Production（只读） · 文件夹：00 Public Smoke / 09 Security Contract · 2026-12-02 16:20</p></header>
+<div class='stats'><div class='stat'><b>7</b>请求</div><div class='stat'><b>29</b>断言</div><div class='stat'><b>0</b>失败</div><div class='stat'><b>158 ms</b>平均响应</div></div>
+<table><thead><tr><th>请求</th><th>HTTP</th><th>耗时</th><th>断言</th><th>结果</th></tr></thead><tbody><tr><td>Health - Actuator</td><td>200</td><td>591 ms</td><td>4</td><td class='ok'>PASS</td></tr><tr><td>Land - Page (public)</td><td>200</td><td>107 ms</td><td>6</td><td class='ok'>PASS</td></tr><tr><td>Land - Detail (public)</td><td>200</td><td>85 ms</td><td>5</td><td class='ok'>PASS</td></tr><tr><td>Product - Page (public)</td><td>200</td><td>81 ms</td><td>5</td><td class='ok'>PASS</td></tr><tr><td>Product - Detail (public)</td><td>200</td><td>89 ms</td><td>5</td><td class='ok'>PASS</td></tr><tr><td>401 - Delete User without Token</td><td>401</td><td>75 ms</td><td>2</td><td class='ok'>PASS</td></tr><tr><td>401 - Order Page without Token</td><td>401</td><td>80 ms</td><td>2</td><td class='ok'>PASS</td></tr></tbody></table>
+<footer>7 请求 / 29 断言 / 失败 0 · Newman </footer></div></html>
