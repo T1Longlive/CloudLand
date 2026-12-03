@@ -27,10 +27,17 @@
 # ======================================================================
 set -Eeuo pipefail
 
-APP_DIR="/root/cloudland"
+# 与 deploy.sh 共用同一套环境变量覆盖，staging 回滚时传：
+#   APP_DIR=/root/cloudland-staging LOG_FILE=/var/log/cloudland-staging-deploy.log
+#   CURRENT_TAG_FILE=/var/log/cloudland-staging-current-tag
+#   BACKEND_CONTAINER=cloudland-staging-backend FRONTEND_CONTAINER=cloudland-staging-frontend
+# 其余变量（COMPOSE_FILES 等）由 deploy.sh 继承，无需在本脚本重复处理。
+APP_DIR="${APP_DIR:-/root/cloudland}"
 BRANCH="main"
-LOG_FILE="/var/log/cloudland-deploy.log"
-CURRENT_TAG_FILE="/var/log/cloudland-current-tag"
+LOG_FILE="${LOG_FILE:-/var/log/cloudland-deploy.log}"
+CURRENT_TAG_FILE="${CURRENT_TAG_FILE:-/var/log/cloudland-current-tag}"
+BACKEND_CONTAINER="${BACKEND_CONTAINER:-cloudland-backend}"
+FRONTEND_CONTAINER="${FRONTEND_CONTAINER:-cloudland-frontend}"
 
 ACR_HOST="crpi-jzqyelh9p5zb0dmu.cn-chengdu.personal.cr.aliyuncs.com"
 ACR_NAMESPACE="t1longlive"
@@ -87,7 +94,7 @@ if [ "$SHOW_ONLY" = "yes" ]; then
   git log -10 --format='  %h  %ad  %s' --date=short
   echo
   echo "线上容器实际使用的镜像："
-  docker inspect -f '  {{.Name}} -> {{.Config.Image}}' cloudland-backend cloudland-frontend 2>/dev/null || true
+  docker inspect -f '  {{.Name}} -> {{.Config.Image}}' "$BACKEND_CONTAINER" "$FRONTEND_CONTAINER" 2>/dev/null || true
   exit 0
 fi
 

@@ -285,11 +285,16 @@ jobs:
 
   # ====================================================================
   # 预发环境：只允许手动触发，且必须先在仓库 Variables 里设置
-  #   STAGING_ENABLED=true，在 Environment: staging 里配置
+  #   STAGING_ENABLED=true，并配置三个 secrets：
   #   STAGING_SERVER_HOST / STAGING_SERVER_USER / STAGING_SSH_PRIVATE_KEY
-  # 默认不启用，避免没有预发服务器时流水线误报红。
-  # 预发必须是独立服务器：deploy.sh 的 APP_DIR、容器名、80 端口都是固定的，
-  # 和生产同机部署会直接冲突。
+  #
+  # 与生产同机部署，但完全隔离：
+  #   · 代码目录 /root/cloudland-staging（独立 clone、独立 .env）
+  #   · 容器名 cloudland-staging-*，服务名 staging-*，不占用生产的 backend/frontend 别名
+  #   · 端口 8081（生产是 80）
+  #   · 数据库 cloudland_staging，Redis 用 DB 1
+  #   · 独立日志与「当前版本」记录文件，回滚互不覆盖
+  # 隔离细节见 docker-compose.staging.yml 和 scripts/deploy.sh 顶部的变量说明。
   # ====================================================================
   deploy-staging:
     name: 部署到预发环境
@@ -315,7 +320,7 @@ jobs:
                       "STAGING_SERVER_USER:$STAGING_SERVER_USER" \
                       "STAGING_SSH_PRIVATE_KEY:$STAGING_SSH_PRIVATE_KEY"; do
             if [ -z "${pair#*:}" ]; then
-              echo "MISSING: ${pair%%:*}"
+              echo "MISSING: ${pair%%:*} —— 去 Settings → Secrets and variables → Actions 添加"
               missing=1
             else
               echo "OK: ${pair%%:*}"
@@ -333,12 +338,65 @@ jobs:
           script: |
             set -euo pipefail
             export HOME=/root
-            cd /root/cloudland
-            PREV_TAG="$(cat /var/log/cloudland-current-tag 2>/dev/null || true)"
+
+            # 首次部署时自动 clone（仓库是 public，无需凭据）。
+            # 后续部署复用同一目录，只做 fetch/reset。
+            if [ ! -d /root/cloudland-staging/.git ]; then
+              echo "首次部署：clone 到 /root/cloudland-staging"
+              git clone --branch main https://github.com/T1Longlive/CloudLand.git /root/cloudland-staging
+            fi
+            cd /root/cloudland-staging
+
+            # .env 含数据库/Redis/JWT 密码，不进仓库。
+            # 预发与生产连的是同一套 MySQL/Redis（库不同），首次直接复用生产 .env；
+            # 后续如需预发专属配置，改这个文件即可，不会被部署覆盖。
+            if [ ! -f .env ]; then
+              if [ -f /root/cloudland/.env ]; then
+                cp /root/cloudland/.env .env
+                chmod 600 .env
+                echo "已从生产目录复制 .env 到预发目录"
+              else
+                echo "::error::缺少 /root/cloudland-staging/.env，且 /root/cloudland/.env 不存在"
+                exit 1
+              fi
+            fi
+
+            # 预发库必须提前存在（表结构由运维初始化，避免每次部署重复导入）。
+            # 这里只做存在性检查，缺库时给出可执行的修复提示。
+            TABLE_COUNT="$(docker exec cloudland-mysql sh -c "mysql -uroot -p\"\$MYSQL_ROOT_PASSWORD\" -N -e \"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='cloudland_staging'\"" 2>/dev/null || echo 0)"
+            if [ "${TABLE_COUNT:-0}" = "0" ]; then
+              echo "::error::cloudland_staging 库不存在或没有表。先在服务器执行："
+              echo "::error::  docker exec cloudland-mysql sh -c 'mysql -uroot -p\"\$MYSQL_ROOT_PASSWORD\" -e \"CREATE DATABASE IF NOT EXISTS cloudland_staging\"'"
+              echo "::error::  docker exec cloudland-mysql sh -c 'mysqldump -uroot -p\"\$MYSQL_ROOT_PASSWORD\" --no-data cloudland | mysql -uroot -p\"\$MYSQL_ROOT_PASSWORD\" cloudland_staging'"
+              exit 1
+            fi
+
+            PREV_TAG="$(cat /var/log/cloudland-staging-current-tag 2>/dev/null || true)"
+            echo "Previous staging tag: ${PREV_TAG:-<none>}"
+
+            # 先同步代码再执行脚本 —— deploy.sh 内部也会 reset，
+            # 提前同步可避免「脚本正在执行时被自己覆盖」。
             git fetch origin main
             git reset --hard origin/main
+
+            # 下面这些变量全部由 deploy.sh / rollback.sh 读取，
+            # 不设置时它们默认指向生产，绝不会误碰 /root/cloudland。
+            export APP_DIR=/root/cloudland-staging
+            export COMPOSE_FILES="docker-compose.staging.yml"
+            export STACK_SERVICES="staging-backend staging-frontend"
+            export DEPENDENCY_SERVICES=""
+            export BACKEND_SERVICE="staging-backend"
+            export FRONTEND_SERVICE="staging-frontend"
+            export BACKEND_CONTAINER="cloudland-staging-backend"
+            export FRONTEND_CONTAINER="cloudland-staging-frontend"
+            export FRONTEND_PORT="8081"
+            export MANAGE_HOST_NGINX="no"
+            export LOCK_FILE="/tmp/cloudland-staging-deploy.lock"
+            export LOG_FILE="/var/log/cloudland-staging-deploy.log"
+            export CURRENT_TAG_FILE="/var/log/cloudland-staging-current-tag"
             export IMAGE_TAG=${{ env.DEPLOY_SHA }}
             export CI_COMMIT_SHA=${{ env.DEPLOY_SHA }}
+
             if ! /bin/bash scripts/deploy.sh main; then
               if [ -n "${PREV_TAG:-}" ]; then
                 echo "::warning::预发部署失败，回滚到 $PREV_TAG"
@@ -346,8 +404,10 @@ jobs:
               fi
               exit 1
             fi
-            curl -fsS --max-time 10 http://127.0.0.1/ >/dev/null || {
-              echo "::error::预发 HTTP 探活失败"
+
+            # 8081 是预发前端 nginx 的端口；探活失败说明链路没通。
+            if ! curl -fsS --max-time 10 http://127.0.0.1:8081/ >/dev/null; then
+              echo "::error::预发 HTTP 探活失败（http://127.0.0.1:8081/）"
               exit 1
-            }
-            echo "预发部署成功：${{ env.DEPLOY_SHA }}"
+            fi
+            echo "预发部署成功：${{ env.DEPLOY_SHA }}，8081 探活通过"

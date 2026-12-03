@@ -20,15 +20,33 @@
 # ======================================================================
 set -Eeuo pipefail
 
-APP_DIR="/root/cloudland"
+# 默认值 = 生产环境。staging 通过同名环境变量覆盖，实现同机隔离：
+#   APP_DIR=/root/cloudland-staging
+#   COMPOSE_FILES="docker-compose.yml docker-compose.staging.yml"
+#   BACKEND_CONTAINER=cloudland-staging-backend / FRONTEND_CONTAINER=cloudland-staging-frontend
+#   FRONTEND_PORT=8081
+#   LOCK_FILE/LOG_FILE/CURRENT_TAG_FILE 各自一份，互不覆盖
+#   DEPENDENCY_SERVICES=""（staging 复用生产 MySQL/Redis，不再拉这两个镜像）
+#   STACK_SERVICES="backend frontend"
+# 注意 DEPENDENCY_SERVICES 用 ${VAR-default} 而不是 ${VAR:-default}：
+# 只有「显式传空字符串」才表示跳过，未设置时仍保留生产默认行为。
+APP_DIR="${APP_DIR:-/root/cloudland}"
 BRANCH="${1:-main}"
 TARGET_COMMIT="${TARGET_COMMIT:-}"
-LOCK_FILE="/tmp/cloudland-deploy.lock"
-LOG_FILE="/var/log/cloudland-deploy.log"
-CURRENT_TAG_FILE="/var/log/cloudland-current-tag"
-BACKEND_CONTAINER="cloudland-backend"
-FRONTEND_CONTAINER="cloudland-frontend"
-FRONTEND_PORT="80"
+LOCK_FILE="${LOCK_FILE:-/tmp/cloudland-deploy.lock}"
+LOG_FILE="${LOG_FILE:-/var/log/cloudland-deploy.log}"
+CURRENT_TAG_FILE="${CURRENT_TAG_FILE:-/var/log/cloudland-current-tag}"
+BACKEND_CONTAINER="${BACKEND_CONTAINER:-cloudland-backend}"
+FRONTEND_CONTAINER="${FRONTEND_CONTAINER:-cloudland-frontend}"
+# compose 里的服务名（staging 的服务名带前缀，避免和生产服务名在同一网络里重名）
+BACKEND_SERVICE="${BACKEND_SERVICE:-backend}"
+FRONTEND_SERVICE="${FRONTEND_SERVICE:-frontend}"
+FRONTEND_PORT="${FRONTEND_PORT:-80}"
+COMPOSE_FILES="${COMPOSE_FILES:-docker-compose.yml}"
+STACK_SERVICES="${STACK_SERVICES-backend frontend mysql redis}"
+DEPENDENCY_SERVICES="${DEPENDENCY_SERVICES-mysql redis}"
+# 只有生产需要处理「宿主机 nginx 占用 80 端口」；预发用 8081，不该去动宿主 nginx
+MANAGE_HOST_NGINX="${MANAGE_HOST_NGINX:-yes}"
 
 ACR_HOST="crpi-jzqyelh9p5zb0dmu.cn-chengdu.personal.cr.aliyuncs.com"
 ACR_NAMESPACE="t1longlive"
@@ -130,9 +148,9 @@ wait_for_container() {
 
   log "Container $name FAILED health check: status=${status:-missing}, restarts=${restarts}, stable=${up}s (need >= ${min_stable}s)"
   log "Dumping container status and logs for diagnosis"
-  $DC ps | tee -a "$LOG_FILE" >/dev/null || true
-  $DC logs --tail=200 backend  | tee -a "$LOG_FILE" >/dev/null || true
-  $DC logs --tail=200 frontend | tee -a "$LOG_FILE" >/dev/null || true
+  "${DC[@]}" ps | tee -a "$LOG_FILE" >/dev/null || true
+  "${DC[@]}" logs --tail=200 "$BACKEND_SERVICE"  | tee -a "$LOG_FILE" >/dev/null || true
+  "${DC[@]}" logs --tail=200 "$FRONTEND_SERVICE" | tee -a "$LOG_FILE" >/dev/null || true
   exit 1
 }
 
@@ -147,13 +165,17 @@ cd "$APP_DIR"
 
 # ---------- 选择 compose 命令 ----------
 if docker compose version >/dev/null 2>&1; then
-  DC="docker compose"
+  DC=(docker compose)
 elif command -v docker-compose >/dev/null 2>&1; then
-  DC="docker-compose"
+  DC=(docker-compose)
 else
   log "docker compose is not installed"
   exit 1
 fi
+# COMPOSE_FILES 允许按顺序叠加多个文件（staging 用），默认只有主文件。
+for compose_file in $COMPOSE_FILES; do
+  DC+=(-f "$compose_file")
+done
 
 log "Starting deployment for branch: $BRANCH"
 
@@ -287,7 +309,12 @@ if [ ! -f "$HOME/.docker/config.json" ] || ! grep -q "$ACR_HOST" "$HOME/.docker/
 fi
 
 log "Pulling dependency images"
-$DC pull mysql redis || true
+if [ -n "$DEPENDENCY_SERVICES" ]; then
+  # shellcheck disable=SC2086
+  "${DC[@]}" pull $DEPENDENCY_SERVICES || true
+else
+  log "  本环境复用已有依赖服务，跳过镜像拉取"
+fi
 
 # ---------- 拉取应用镜像（方案 B：来自云端构建产物）----------
 # 镜像由 GitHub Actions 云端构建并推送到阿里云 ACR，
@@ -300,7 +327,7 @@ log "Pulling application images from registry"
 log "  backend : $REGISTRY/cloudland-backend:$IMAGE_TAG"
 log "  frontend: $REGISTRY/cloudland-frontend:$IMAGE_TAG"
 
-if ! $DC pull backend frontend; then
+if ! "${DC[@]}" pull $STACK_SERVICES; then
   log "ERROR: 拉取应用镜像失败 —— 线上未做任何改动，旧版本仍在运行。"
   log "       先确认 ACR 上确实存在这个 tag："
   log "         docker manifest inspect $REGISTRY/cloudland-backend:$IMAGE_TAG"
@@ -312,10 +339,13 @@ if ! $DC pull backend frontend; then
   exit 1
 fi
 
-ensure_host_nginx_stopped
+if [ "$MANAGE_HOST_NGINX" = "yes" ]; then
+  ensure_host_nginx_stopped
+fi
 
 log "Starting containers"
-$DC up -d --remove-orphans --force-recreate backend frontend mysql redis
+# shellcheck disable=SC2086
+"${DC[@]}" up -d --remove-orphans --force-recreate $STACK_SERVICES
 
 # 先查后端：它要连 DB、要完成 Spring 上下文，最容易在启动期失败，也最致命。
 # 前端是 nginx，起来即就绪，不需要稳定期。
@@ -325,13 +355,13 @@ wait_for_container "$FRONTEND_CONTAINER" 0
 # ---------- 固化「当前线上版本」的证据 ----------
 # 容器实际用的镜像地址是最好的证据：它同时证明了 tag 生效、且确实来自 ACR。
 log "Running images"
-docker inspect -f '{{.Name}} -> {{.Config.Image}}' cloudland-backend cloudland-frontend 2>/dev/null | tee -a "$LOG_FILE" || true
+docker inspect -f '{{.Name}} -> {{.Config.Image}}' "$BACKEND_CONTAINER" "$FRONTEND_CONTAINER" 2>/dev/null | tee -a "$LOG_FILE" || true
 
 printf '%s\n' "$IMAGE_TAG" > "$CURRENT_TAG_FILE"
 log "Current deployed tag recorded in $CURRENT_TAG_FILE"
 
 log "Container status"
-$DC ps
+"${DC[@]}" ps
 
 log "Cleaning unused images"
 docker image prune -f >/dev/null 2>&1 || true
