@@ -624,7 +624,7 @@ jobs:
       contents: write
     steps:
       - name: 下载 Allure 原始结果
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: allure-results
           path: allure-results
