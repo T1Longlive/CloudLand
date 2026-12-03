@@ -20,10 +20,6 @@ class LandInfoPage {
     await this.rentButton.waitFor({ state: 'visible' });
   }
 
-  async landName() {
-    return (await this.name.innerText()).trim();
-  }
-
   /** 「立即租用」= 把土地以 num=-1 加入购物车并直接跳到购物车 */
   async rentNow() {
     await this.rentButton.click();

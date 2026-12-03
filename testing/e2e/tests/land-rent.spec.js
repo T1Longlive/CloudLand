@@ -41,7 +41,9 @@ test.describe('土地租赁', () => {
     // 土地详情：确认加载的是造出来的那块地（防"打开了但渲染空页"的假通过）
     await land.goto(stockedLand.id);
     await land.waitLoaded();
-    expect(await land.landName()).toContain(stockedLand.landName);
+    // 用会自动重试的断言读取名称：按钮先渲染、名称由接口回填，
+    // 直接 innerText() 可能拿到空字符串（Chromium 上已复现，WebKit 恰好更快）。
+    await expect(land.name).toContainText(stockedLand.landName);
 
     // 立即租用 → 直接进入购物车
     await land.rentNow();

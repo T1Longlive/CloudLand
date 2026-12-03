@@ -91,5 +91,24 @@ jobs:
           script: |
             set -euo pipefail
             export HOME=/root
-            cd /root/cloudland
+            # ⚠️ 必须用预发目录和预发参数：漏掉任何一项都会回滚到生产容器上。
+            # 这些变量与 build-deploy.yml 的 deploy-staging 作业保持一致。
+            cd /root/cloudland-staging
+            export APP_DIR=/root/cloudland-staging
+            export COMPOSE_FILES="docker-compose.staging.yml"
+            export STACK_SERVICES="staging-backend staging-frontend"
+            export DEPENDENCY_SERVICES=""
+            export BACKEND_SERVICE="staging-backend"
+            export FRONTEND_SERVICE="staging-frontend"
+            export BACKEND_CONTAINER="cloudland-staging-backend"
+            export FRONTEND_CONTAINER="cloudland-staging-frontend"
+            export FRONTEND_PORT="8082"
+            export MANAGE_HOST_NGINX="no"
+            export LOCK_FILE="/tmp/cloudland-staging-deploy.lock"
+            export LOG_FILE="/var/log/cloudland-staging-deploy.log"
+            export CURRENT_TAG_FILE="/var/log/cloudland-staging-current-tag"
             /bin/bash scripts/rollback.sh "${{ inputs.sha }}" --yes
+            curl -fsS --max-time 10 http://127.0.0.1:8082/ >/dev/null || {
+              echo "::error::预发回滚后 8082 探活失败"
+              exit 1
+            }
