@@ -125,7 +125,7 @@ jobs:
       - name: 登录阿里云 ACR
         # 必须先登录：Dockerfile 的 FROM 用的是本项目 ACR 里的私有基础镜像，
         # 未登录会 pull denied。
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.ACR_HOST }}
           username: ${{ secrets.ACR_USERNAME }}
