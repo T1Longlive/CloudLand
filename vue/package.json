@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "axios": "^1.2.0",
-    "core-js": "^3.8.3",
+    "core-js": "^3.51.0",
     "element-china-area-data": "^5.0.2",
     "element-ui": "^2.4.5",
     "vue": "^2.6.14",
