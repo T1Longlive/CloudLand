@@ -360,7 +360,7 @@ class 链 / nth-child / 兄弟结构  ← 禁止。今天能跑，改一次布�
 |---|---|---|
 | 测试门禁 | `ci.yml`（被 `build-deploy.yml` 以 workflow_call 复用） | 分支保护勾选 `gate` 作业 |
 | 生产审批 | `build-deploy.yml` 的 `deploy` 作业 | Settings → Environments → `production` → Required reviewers |
-| 预发通道 | `build-deploy.yml` 的 `deploy-staging` | Variables 设 `STAGING_ENABLED=true`；Secrets 配 `STAGING_SERVER_HOST/USER/SSH_PRIVATE_KEY`（独立服务器） |
+| 预发通道 | `build-deploy.yml` 的 `deploy-staging` | Variables 设 `STAGING_ENABLED=true`；Secrets 配 `STAGING_SERVER_HOST/USER/SSH_PRIVATE_KEY`；同机隔离见部署文档（8082 / `cloudland_staging` 库） |
 | 部署后探活 + 自动回滚 | `deploy` / `deploy-staging` | 无需额外配置；回滚目标来自服务器 `/var/log/cloudland-current-tag` |
 | 手动回滚 | `rollback.yml` | 输入 commit SHA + 环境；production 会再走一次审批 |
 | 密钥扫描 | `security.yml`（gitleaks） | 无需配置；`--no-git` 只扫当前工作树 |
