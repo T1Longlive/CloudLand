@@ -24,7 +24,7 @@ set -Eeuo pipefail
 #   APP_DIR=/root/cloudland-staging
 #   COMPOSE_FILES="docker-compose.yml docker-compose.staging.yml"
 #   BACKEND_CONTAINER=cloudland-staging-backend / FRONTEND_CONTAINER=cloudland-staging-frontend
-#   FRONTEND_PORT=8081
+#   FRONTEND_PORT=8082
 #   LOCK_FILE/LOG_FILE/CURRENT_TAG_FILE 各自一份，互不覆盖
 #   DEPENDENCY_SERVICES=""（staging 复用生产 MySQL/Redis，不再拉这两个镜像）
 #   STACK_SERVICES="backend frontend"
@@ -45,7 +45,7 @@ FRONTEND_PORT="${FRONTEND_PORT:-80}"
 COMPOSE_FILES="${COMPOSE_FILES:-docker-compose.yml}"
 STACK_SERVICES="${STACK_SERVICES-backend frontend mysql redis}"
 DEPENDENCY_SERVICES="${DEPENDENCY_SERVICES-mysql redis}"
-# 只有生产需要处理「宿主机 nginx 占用 80 端口」；预发用 8081，不该去动宿主 nginx
+# 只有生产需要处理「宿主机 nginx 占用 80 端口」；预发用 8082，不该去动宿主 nginx
 MANAGE_HOST_NGINX="${MANAGE_HOST_NGINX:-yes}"
 
 ACR_HOST="crpi-jzqyelh9p5zb0dmu.cn-chengdu.personal.cr.aliyuncs.com"

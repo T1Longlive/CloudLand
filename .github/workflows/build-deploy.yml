@@ -291,7 +291,7 @@ jobs:
   # 与生产同机部署，但完全隔离：
   #   · 代码目录 /root/cloudland-staging（独立 clone、独立 .env）
   #   · 容器名 cloudland-staging-*，服务名 staging-*，不占用生产的 backend/frontend 别名
-  #   · 端口 8081（生产是 80）
+  #   · 端口 8082（生产 80，8081 已被 pm-frontend 占用）
   #   · 数据库 cloudland_staging，Redis 用 DB 1
   #   · 独立日志与「当前版本」记录文件，回滚互不覆盖
   # 隔离细节见 docker-compose.staging.yml 和 scripts/deploy.sh 顶部的变量说明。
@@ -401,7 +401,7 @@ jobs:
             export FRONTEND_SERVICE="staging-frontend"
             export BACKEND_CONTAINER="cloudland-staging-backend"
             export FRONTEND_CONTAINER="cloudland-staging-frontend"
-            export FRONTEND_PORT="8081"
+            export FRONTEND_PORT="8082"
             export MANAGE_HOST_NGINX="no"
             export LOCK_FILE="/tmp/cloudland-staging-deploy.lock"
             export LOG_FILE="/var/log/cloudland-staging-deploy.log"
@@ -417,9 +417,9 @@ jobs:
               exit 1
             fi
 
-            # 8081 是预发前端 nginx 的端口；探活失败说明链路没通。
-            if ! curl -fsS --max-time 10 http://127.0.0.1:8081/ >/dev/null; then
-              echo "::error::预发 HTTP 探活失败（http://127.0.0.1:8081/）"
+            # 8082 是预发前端 nginx 的端口；探活失败说明链路没通。
+            if ! curl -fsS --max-time 10 http://127.0.0.1:8082/ >/dev/null; then
+              echo "::error::预发 HTTP 探活失败（http://127.0.0.1:8082/）"
               exit 1
             fi
-            echo "预发部署成功：${{ env.DEPLOY_SHA }}，8081 探活通过"
+            echo "预发部署成功：${{ env.DEPLOY_SHA }}，8082 探活通过"
