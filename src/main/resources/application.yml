@@ -27,8 +27,9 @@ spring:
   mail:
     host: ${MAIL_HOST:smtp.qq.com}
     port: ${MAIL_PORT:465}
-    username: ${MAIL_USERNAME:676104035@qq.com}
-    password: ${MAIL_PASSWORD:edyqglxcwnysbcci}
+    username: ${MAIL_USERNAME:}
+    # 禁止在仓库里保留任何可用的邮箱授权码；本地/CI 一律通过环境变量注入
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:

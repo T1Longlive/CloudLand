@@ -1,6 +1,7 @@
 # Cloudland
 
 [![CI](https://github.com/T1Longlive/CloudLand/actions/workflows/ci.yml/badge.svg)](https://github.com/T1Longlive/CloudLand/actions/workflows/ci.yml)
+[![Security](https://github.com/T1Longlive/CloudLand/actions/workflows/security.yml/badge.svg)](https://github.com/T1Longlive/CloudLand/actions/workflows/security.yml)
 [![Allure Report](https://img.shields.io/badge/Allure-report-6F6FFF)](https://t1longlive.github.io/CloudLand/)
 [![E2E Report](https://img.shields.io/badge/Playwright-report-22A5F7)](https://t1longlive.github.io/CloudLand/e2e/)
 

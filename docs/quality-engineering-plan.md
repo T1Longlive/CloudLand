@@ -5,6 +5,12 @@
 > ⚠️ 2026-11-16：全部测试代码已清空重建（快照 tag `v1-legacy-test-suite`）。本文档第 3-9 节为历史记录，新体系见 `testing/README.md`。
 > ⚠️ 2026-11-17：**当前进度以第 10、11 节为准**（第 8 节的用例数/调度描述已过时）。
 > 11 节 = 同日 Stage 3（E2E）交付记录；10.1/10.5 的 E2E 行已被 11 节覆盖。
+> ⚠️ **2026-12-03 最新状态**（覆盖本文第 10/11 节的旧口径）：
+> - 单测 113 / 服务集成 11（Testcontainers）/ 接口 collect 116（6 条 xfail）/ E2E 10 / 前端单测 33；
+> - JaCoCo `check` 已启用并绑定 `verify`：行 40% / 分支 30% / 指令 35%，`Order2ServiceImpl` 单类 55%；
+> - 并发超卖 / 丢失更新已修复，两条 xfail 转 p0 回归；
+> - gitleaks + CodeQL + Dependabot 已接入；生产 Environment 审批、staging 通道、部署后探活与自动/手动回滚已补齐。
+> 详细口径以 [`testing/README.md`](../testing/README.md) 为准。
 
 ## 1. 背景与方向决策
 
@@ -397,11 +403,11 @@ E2E 造数时想按手机号定位刚注册的账号，结果每次捞回全表 
 
 ### 11.8 下一步
 
-1. commit（用户确认）→ push（用户确认）→ 观察 CI 首跑（unit/api/e2e/gate 四绿）→ IDEA Reload Maven。
-2. JaCoCo check 阈值（基线 25.3% 收敛后按包设）。
-3. ~~前端单测（当时 0）~~ → **已完成，现 21 条**：`utils/auth.js` 登录态缓存、`config/app.js` URL 归一化都是纯函数。
+1. commit（用户确认）→ push（用户确认）→ 观察 CI 首跑（unit/integration/frontend/api/e2e/gate 全绿）→ IDEA Reload Maven。
+2. ~~JaCoCo check 阈值~~ → **2026-12-03 已完成**：40/30/35 + 关键类 55%，绑定 `verify`；下一阶段目标 50%。
+3. ~~前端单测（当时 0）~~ → **已完成，现 33 条**：`utils/auth.js` 登录态缓存、`config/app.js` URL 归一化都是纯函数。
 4. E2E 扩容：后台（登录 → 土地/产品/订单管理）、删单/支付跳转分支。
-5. 后端 8 个 xfail 缺陷本体，业务代码仍未动。
+5. 后端 xfail 缺陷：**并发超卖/丢失更新已修复（#7/#8）**，剩余 6 条待排期。
 
 ## 12. 2026-11-17 晚：面试补强四项（并发 / 前端单测 / 报告发布 / lint）
 

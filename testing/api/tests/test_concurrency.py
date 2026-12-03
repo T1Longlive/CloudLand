@@ -1,8 +1,8 @@
-"""并发用例：库存扣减的竞态。
+"""并发回归用例：库存扣减的竞态。
 
-为什么必须单独一组
-------------------
-`addOrder` 的扣库存是教科书级的「读 - 判断 - 写」：
+背景（缺陷已修复，这里是回归防线）
+----------------------------------
+`addOrder` 曾经是教科书级的「读 - 判断 - 写回绝对值」：
 
     product = productMapper.selectById(pid)          // 读 num
     if (product.num < order.num) return 拒绝
@@ -12,6 +12,10 @@
 两个并发事务都读到 10、都算出 9、都写 9 —— 卖了 2 件只扣了 1 件（丢失更新）；
 库存只有 1 件时两个请求都通过判断 —— 超卖。单线程用例 100% 漏，
 人工点页面也点不出来，只有并发能暴露。
+
+现在的实现把「判断 + 扣减」合成一条带条件的 UPDATE：
+    UPDATE product SET num = num - n WHERE id = ? AND status = 1 AND num >= n
+affected rows = 0 即库存不足 / 已被抢走，直接拒绝。
 
 设计要点（这几条决定了它是"稳定复现"还是"偶尔抽风"）：
 
@@ -135,29 +139,15 @@ def _cleanup_orders(customer, pid: int):
 
 @allure.feature("并发")
 class TestStockRace:
-    """这两个缺陷为什么不修，而是记 xfail —— 想清楚再动手
+    """库存扣减的并发回归。
 
-    测试的职责是**证明缺陷存在并把它变成可回归的信号**，不是顺手改业务代码。
-    改了三行代码把用例弄绿，等于把"这里曾经有并发漏洞"这件事从历史里抹掉，
-    下一个接手的人只会看到一段"本来就对"的代码。
-
-    修复方向（给研发的输入，不是测试自己动手）：
-    把"读-算-写回绝对值"换成原子操作，二选一：
-      UPDATE product SET num = num - #{n} WHERE id = #{pid} AND num >= #{n}
-      然后看 affectedRows：0 就是库存不足，直接拒绝；
-    或者 SELECT ... FOR UPDATE 把行锁住再判断。
-    两者都要求"判断"和"扣减"发生在同一条 SQL / 同一个锁里。
+    这两条用例曾经以 xfail(strict=True) 的形式记录过真实缺陷（超卖 / 丢失更新）。
+    业务代码改成条件原子更新后，xfail 已转成正式断言 —— 如果将来有人把实现改回
+    「读-算-写回绝对值」，这里会立即变红。
     """
 
     @allure.story("库存只有 1 件时并发下单不能超卖")
-    @pytest.mark.p1
-    @pytest.mark.xfail(
-        strict=True,
-        reason="缺陷记录：并发下单超卖。库存 1 件时 10 路并发有 8 单成功。"
-               "根因是 Order2ServiceImpl.addOrder 的『读 num → 判断 → 写回 num-1』非原子，"
-               "并发的 SELECT 都不加锁，读到同一个旧值就都通过判断。"
-               "修复后本条 XPASS（strict 转红）提示更新用例。",
-    )
+    @pytest.mark.p0
     def test_concurrent_orders_must_not_oversell(
         self, customer_client, anon, customer, product_factory
     ):
@@ -189,14 +179,7 @@ class TestStockRace:
         assert not violations, "并发下单破坏了库存不变量：\n  " + "\n  ".join(violations)
 
     @allure.story("库存充足时并发下单不能丢失扣减")
-    @pytest.mark.p1
-    @pytest.mark.xfail(
-        strict=True,
-        reason="缺陷记录：并发下单丢失更新。库存 20、8 路并发全部成交，库存却只扣了 1~2。"
-               "同样是写回绝对值（num = 读到的值 - n）导致的 lost update，"
-               "与超卖同源，只是库存充足时表现为少扣而不是多卖。"
-               "修复后本条 XPASS（strict 转红）提示更新用例。",
-    )
+    @pytest.mark.p0
     def test_concurrent_orders_must_not_lose_stock_updates(
         self, customer_client, anon, customer, product_factory
     ):

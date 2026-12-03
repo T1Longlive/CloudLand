@@ -1,11 +1,10 @@
 package com.cloudland.util;
 
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.cloudland.mapper.LandMapper;
 import com.cloudland.mapper.Order2Mapper;
 import com.cloudland.mapper.ProductMapper;
-import com.cloudland.pojo.Land;
 import com.cloudland.pojo.Order2;
-import com.cloudland.pojo.Product;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +18,7 @@ import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,48 +55,44 @@ class OrderClearTest {
         return order;
     }
 
-    private Product product(Integer id, Double num) {
-        Product product = new Product();
-        product.setId(id);
-        product.setNum(num);
-        return product;
-    }
-
     @Test
-    @DisplayName("未支付产品订单：库存回补后物理删单")
+    @DisplayName("未支付产品订单：库存原子回补后物理删单")
     void unpaidProductOrderRestoresStockAndDeletes() {
         Order2 unpaid = order(1, 20, 2, 0);
         when(order2Mapper.selectList(null)).thenReturn(Collections.singletonList(unpaid));
-        when(productMapper.selectById(20)).thenReturn(product(20, 5.0));
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
 
         orderClear.executeTask();
 
-        ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
-        verify(productMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getNum()).isEqualTo(7.0);
+        ArgumentCaptor<UpdateWrapper> captor = ArgumentCaptor.forClass(UpdateWrapper.class);
+        verify(productMapper).update(isNull(), captor.capture());
+        assertThat(captor.getValue().getSqlSet()).isEqualTo("num = num + 2");
+        verify(productMapper, never()).updateById(any());
         verify(order2Mapper).deleteById(unpaid);
     }
 
     @Test
-    @DisplayName("未支付土地订单：土地释放为可租后物理删单")
+    @DisplayName("未支付土地订单：条件释放为可租后物理删单")
     void unpaidLandOrderReleasesLandAndDeletes() {
         Order2 unpaid = order(2, 10, -1, 0);
         when(order2Mapper.selectList(null)).thenReturn(Collections.singletonList(unpaid));
+        when(landMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
 
         orderClear.executeTask();
 
-        ArgumentCaptor<Land> captor = ArgumentCaptor.forClass(Land.class);
-        verify(landMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getStatus()).isEqualTo(1);
+        ArgumentCaptor<UpdateWrapper> captor = ArgumentCaptor.forClass(UpdateWrapper.class);
+        verify(landMapper).update(isNull(), captor.capture());
+        assertThat(captor.getValue().getSqlSet()).contains("status");
+        verify(landMapper, never()).updateById(any());
         verify(order2Mapper).deleteById(unpaid);
     }
 
     @Test
-    @DisplayName("产品已删除的孤儿订单：跳过回补但仍删单，不能 NPE 拖垮整轮清理")
+    @DisplayName("产品已删除的孤儿订单：回补 0 行仍删单，不能 NPE 拖垮整轮清理")
     void orphanProductOrderIsDeletedWithoutNpe() {
         Order2 orphan = order(3, 999, 1, 0);
         when(order2Mapper.selectList(null)).thenReturn(Collections.singletonList(orphan));
-        when(productMapper.selectById(999)).thenReturn(null);
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(0);
 
         orderClear.executeTask();
 
@@ -105,14 +101,16 @@ class OrderClearTest {
     }
 
     @Test
-    @DisplayName("已支付订单不参与清理")
-    void paidOrdersAreUntouched() {
+    @DisplayName("已支付 / 状态为空的订单不参与清理")
+    void paidOrNullStatusOrdersAreUntouched() {
         when(order2Mapper.selectList(null))
-                .thenReturn(Arrays.asList(order(4, 20, 1, 1), order(5, 10, -1, 1)));
+                .thenReturn(Arrays.asList(order(4, 20, 1, 1), order(5, 10, -1, null)));
 
         orderClear.executeTask();
 
+        verify(productMapper, never()).update(any(), any());
         verify(productMapper, never()).updateById(any());
+        verify(landMapper, never()).update(any(), any());
         verify(landMapper, never()).updateById(any());
         verify(order2Mapper, never()).deleteById(any());
     }

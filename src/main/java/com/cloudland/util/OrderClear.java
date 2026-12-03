@@ -1,5 +1,6 @@
 package com.cloudland.util;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.cloudland.mapper.LandMapper;
 import com.cloudland.mapper.Order2Mapper;
 import com.cloudland.mapper.ProductMapper;
@@ -27,24 +28,22 @@ public class OrderClear {
     public void executeTask() {
         List<Order2> order2s = order2Mapper.selectList(null);
         for (Order2 order : order2s) {
-            if (order.getStatus() == 0) {
-                if (order.getNum() == -1) {
-                    Land land = new Land();
-                    land.setId(order.getPId());
-                    land.setStatus(1);
-                    landMapper.updateById(land);
-                } else {
-                    // 产品已删除的历史订单没有库存可回补；直接跳过回补但要继续删单，
-                    // 否则一次 NPE 会让整轮定时清理事务回滚，所有超时订单都清不掉。
-                    Product product = productMapper.selectById(order.getPId());
-                    if (product != null) {
-                        product.setId(order.getPId());
-                        product.setNum(product.getNum() + order.getNum());
-                        productMapper.updateById(product);
-                    }
-                }
-                order2Mapper.deleteById(order);
+            if (!Integer.valueOf(0).equals(order.getStatus())) {
+                continue;
             }
+            if (Integer.valueOf(-1).equals(order.getNum())) {
+                // 条件释放：只有仍处于「已锁定(0)」才置回可租，避免和手动删单/新租地并发时误释放
+                landMapper.update(null, Wrappers.<Land>update()
+                        .eq("id", order.getPId())
+                        .eq("status", 0)
+                        .set("status", 1));
+            } else if (order.getNum() != null && order.getNum() > 0) {
+                // 原子回补：num = num + n。产品已删除时 affected rows = 0，跳过即可。
+                productMapper.update(null, Wrappers.<Product>update()
+                        .eq("id", order.getPId())
+                        .setSql("num = num + " + order.getNum()));
+            }
+            order2Mapper.deleteById(order);
         }
     }
 }

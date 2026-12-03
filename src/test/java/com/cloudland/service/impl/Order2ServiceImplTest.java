@@ -192,15 +192,31 @@ class Order2ServiceImplTest {
     void customerCannotOrderForOthers() {
         loginAs(5, 0);
         when(productMapper.selectById(20)).thenReturn(product(20, 10.0, 10.0, 1));
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
         Order2 input = order(null, 20, 2, 999, null);
 
         Result result = orderService.addOrder(input);
 
         assertThat(result.getCode()).isEqualTo(Code.ADD_OK);
         assertThat(input.getUId()).isEqualTo(5);
-        ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
-        verify(productMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getNum()).isEqualTo(8.0);
+        verify(orderMapper).insert(input);
+    }
+
+    @Test
+    @DisplayName("产品扣库存使用条件原子更新（num = num - n），不是写回绝对值")
+    void productStockIsDeductedAtomically() {
+        loginAs(5, 0);
+        when(productMapper.selectById(20)).thenReturn(product(20, 10.0, 10.0, 1));
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
+
+        Result result = orderService.addOrder(order(null, 20, 2, 5, null));
+
+        assertThat(result.getCode()).isEqualTo(Code.ADD_OK);
+        ArgumentCaptor<UpdateWrapper> captor = ArgumentCaptor.forClass(UpdateWrapper.class);
+        verify(productMapper).update(isNull(), captor.capture());
+        assertThat(captor.getValue().getSqlSet()).isEqualTo("num = num - 2");
+        // 旧实现写回绝对值，并发下会互相覆盖；这里明确防止回退
+        verify(productMapper, never()).updateById(any());
     }
 
     @Test
@@ -208,6 +224,7 @@ class Order2ServiceImplTest {
     void staffCanOrderForOthers() {
         loginAs(1, 1);
         when(productMapper.selectById(20)).thenReturn(product(20, 10.0, 10.0, 1));
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
         Order2 input = order(null, 20, 2, 999, null);
 
         orderService.addOrder(input);
@@ -254,6 +271,7 @@ class Order2ServiceImplTest {
         Result result = orderService.addOrder(order(null, 20, 2, 5, null));
 
         assertThat(result.getCode()).isEqualTo(Code.ADD_ERR);
+        verify(productMapper, never()).update(any(), any());
         verify(productMapper, never()).updateById(any());
         verify(orderMapper, never()).insert(any());
     }
@@ -267,6 +285,35 @@ class Order2ServiceImplTest {
         Result result = orderService.addOrder(order(null, 20, 2, 5, null));
 
         assertThat(result.getCode()).isEqualTo(Code.ADD_ERR);
+        verify(orderMapper, never()).insert(any());
+    }
+
+    @Test
+    @DisplayName("并发下条件更新影响 0 行（库存被别人抢走）必须拒绝，不能写订单")
+    void conditionalDeductionFailureIsRejected() {
+        loginAs(5, 0);
+        when(productMapper.selectById(20)).thenReturn(product(20, 10.0, 10.0, 1));
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(0);
+
+        Result result = orderService.addOrder(order(null, 20, 2, 5, null));
+
+        assertThat(result.getCode()).isEqualTo(Code.ADD_ERR);
+        verify(orderMapper, never()).insert(any());
+    }
+
+    @Test
+    @DisplayName("产品不存在 / 数量非法时拒绝下单，且不触发扣减")
+    void invalidProductOrQuantityIsRejected() {
+        loginAs(5, 0);
+        when(productMapper.selectById(20)).thenReturn(null);
+        assertThat(orderService.addOrder(order(null, 20, 2, 5, null)).getCode())
+                .isEqualTo(Code.ADD_ERR);
+
+        when(productMapper.selectById(21)).thenReturn(product(21, 10.0, 10.0, 1));
+        assertThat(orderService.addOrder(order(null, 21, 0, 5, null)).getCode())
+                .isEqualTo(Code.ADD_ERR);
+
+        verify(productMapper, never()).update(any(), any());
         verify(orderMapper, never()).insert(any());
     }
 
@@ -317,30 +364,45 @@ class Order2ServiceImplTest {
         loginAs(5, 0);
         Order2 unpaid = order(1, 10, -1, 5, 0);
         when(orderMapper.selectById(1)).thenReturn(unpaid);
+        when(landMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
 
         Result result = orderService.deleteOrder(1);
 
         assertThat(result.getCode()).isEqualTo(Code.DELETE_OK);
-        ArgumentCaptor<Land> captor = ArgumentCaptor.forClass(Land.class);
-        verify(landMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getStatus()).isEqualTo(1);
+        ArgumentCaptor<UpdateWrapper> captor = ArgumentCaptor.forClass(UpdateWrapper.class);
+        verify(landMapper).update(isNull(), captor.capture());
+        assertThat(captor.getValue().getSqlSet()).contains("status");
         verify(orderMapper).deleteById(unpaid);
     }
 
     @Test
-    @DisplayName("未支付产品订单删除时回补库存")
+    @DisplayName("未支付产品订单删除时原子回补库存（num = num + n）")
     void unpaidProductOrderRestoresStock() {
         loginAs(5, 0);
         Order2 unpaid = order(1, 20, 2, 5, 0);
         when(orderMapper.selectById(1)).thenReturn(unpaid);
-        when(productMapper.selectById(20)).thenReturn(product(20, 10.0, 5.0, 1));
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
 
         Result result = orderService.deleteOrder(1);
 
         assertThat(result.getCode()).isEqualTo(Code.DELETE_OK);
-        ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
-        verify(productMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getNum()).isEqualTo(7.0);
+        ArgumentCaptor<UpdateWrapper> captor = ArgumentCaptor.forClass(UpdateWrapper.class);
+        verify(productMapper).update(isNull(), captor.capture());
+        assertThat(captor.getValue().getSqlSet()).isEqualTo("num = num + 2");
+        verify(orderMapper).deleteById(unpaid);
+    }
+
+    @Test
+    @DisplayName("产品已被删除时删单仍然成功（回补影响 0 行不算失败）")
+    void deletingOrderForMissingProductStillSucceeds() {
+        loginAs(5, 0);
+        Order2 unpaid = order(1, 20, 2, 5, 0);
+        when(orderMapper.selectById(1)).thenReturn(unpaid);
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(0);
+
+        Result result = orderService.deleteOrder(1);
+
+        assertThat(result.getCode()).isEqualTo(Code.DELETE_OK);
         verify(orderMapper).deleteById(unpaid);
     }
 
@@ -350,7 +412,7 @@ class Order2ServiceImplTest {
         loginAs(1, 1);
         Order2 others = order(1, 20, 2, 6, 0);
         when(orderMapper.selectById(1)).thenReturn(others);
-        when(productMapper.selectById(20)).thenReturn(product(20, 10.0, 5.0, 1));
+        when(productMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
 
         Result result = orderService.deleteOrder(1);
 

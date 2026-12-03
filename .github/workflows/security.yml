@@ -1,0 +1,92 @@
+name: Security
+
+# 安全左移：把「密钥泄露 / 依赖漏洞 / 代码缺陷」挡在合并之前。
+# 为什么独立于 ci.yml：
+#   安全扫描与功能测试的失败语义不同 —— 功能红了要修代码，密钥红了要轮换凭证。
+#   放在同一个作业里会让"测试通过但密钥泄露"看起来像一条普通的红叉。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # 每周一 04:00（东八区）全量扫描，防止新披露的 CVE / 规则更新漏掉
+    - cron: "0 20 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: 密钥泄露扫描 (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 扫描工作区中的明文密钥
+        # --no-git 只扫当前工作树：历史泄露的密钥应通过「轮换 + 安全事件」处理，
+        # 而不是让流水线永久红着（历史记录无法靠改代码消除）。
+        # 如需审计历史，手动执行：gitleaks detect --source . --log-opts="--all"
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest detect \
+            --source=/repo \
+            --no-git \
+            --config=/repo/.gitleaks.toml \
+            --redact \
+            --max-target-megabytes 2 \
+            --verbose
+
+  codeql-java:
+    name: CodeQL (Java)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 JDK 8
+        uses: actions/setup-java@v4
+        with:
+          java-version: "8"
+          distribution: temurin
+          cache: maven
+
+      - name: 初始化 CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java
+          queries: security-and-quality
+
+      - name: 编译（不跑测试，只给 CodeQL 提供字节码）
+        run: mvn -B -ntp -DskipTests package
+
+      - name: 分析并上传结果
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:java"
+
+  codeql-javascript:
+    name: CodeQL (JavaScript/Vue)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 初始化 CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+          # Vue/JS 是解释型语言，不需要构建步骤
+          build-mode: none
+
+      - name: 分析并上传结果
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"

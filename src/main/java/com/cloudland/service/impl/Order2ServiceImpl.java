@@ -195,24 +195,24 @@ public class Order2ServiceImpl extends ServiceImpl<Order2Mapper, Order2> impleme
         if (!isStaff() && (uid == null || !uid.equals(order.getUId()))) {
             return new Result(Code.POWER_ERR, null, Msg.POWER_ERR);
         }
-        if (order.getPayTime() != null && order.getStatus() == 1) {
+        if (order.getPayTime() != null && Integer.valueOf(1).equals(order.getStatus())) {
+            // 已支付订单只做软删：不回补库存、不释放土地（资源已实际消耗）
             order.setDel(1);
             orderMapper.updateById(order);
         } else {
-            if (order.getNum() == -1) {
-                Land land = new Land();
-                land.setId(order.getPId());
-                land.setStatus(1);
-                landMapper.updateById(land);
-            } else {
-                // 产品可能已被删除（历史订单/后台清理），此时没有库存可回补。
-                // 不能直接 product.setId(...)：会 NPE，导致这条订单永远删不掉。
-                Product product = productMapper.selectById(order.getPId());
-                if (product != null) {
-                    product.setId(order.getPId());
-                    product.setNum(product.getNum() + order.getNum());
-                    productMapper.updateById(product);
-                }
+            if (Integer.valueOf(-1).equals(order.getNum())) {
+                // 释放土地也必须是条件更新：只有仍是「已锁定(0)」才置回「可租(1)」。
+                // 否则删单与别人刚发起的租地并发时，会把别人刚锁定的土地误释放。
+                landMapper.update(null, Wrappers.<Land>update()
+                        .eq("id", order.getPId())
+                        .eq("status", 0)
+                        .set("status", 1));
+            } else if (order.getNum() != null && order.getNum() > 0) {
+                // 原子回补：num = num + n 由数据库完成，避免「读-算-写回」在并发删单时互相覆盖。
+                // 产品可能已被删除（历史订单/后台清理），此时 affected rows = 0，不需要额外判空。
+                productMapper.update(null, Wrappers.<Product>update()
+                        .eq("id", order.getPId())
+                        .setSql("num = num + " + order.getNum()));
             }
             orderMapper.deleteById(order);
         }
@@ -307,14 +307,25 @@ public class Order2ServiceImpl extends ServiceImpl<Order2Mapper, Order2> impleme
                 return new Result(Code.ADD_ERR, null, Msg.ADD_ERR);
             }
         } else {
-            Product product = new Product();
-            Product product1 = productMapper.selectById(order.getPId());
-            if (product1.getNum() < order.getNum() || product1.getStatus() == 0) {
+            Product product = productMapper.selectById(order.getPId());
+            // 先做一次快速校验，给用户明确的失败原因；真正的并发安全靠下面的条件更新。
+            if (product == null
+                    || order.getNum() == null || order.getNum() <= 0
+                    || !Integer.valueOf(1).equals(product.getStatus())
+                    || product.getNum() == null || product.getNum() < order.getNum()) {
                 return new Result(Code.ADD_ERR, null, Msg.ADD_ERR);
             }
-            product.setNum(product1.getNum() - order.getNum());
-            product.setId(order.getPId());
-            productMapper.updateById(product);
+            // 原子扣减：把「判断库存是否充足」和「扣减」合成一条 UPDATE。
+            // 并发下两个请求即使都读到旧库存，也只有第一个能更新成功（affected rows=1），
+            // 另一个拿到 0 必须失败 —— 否则就是超卖 / 丢失更新。
+            int deducted = productMapper.update(null, Wrappers.<Product>update()
+                    .eq("id", order.getPId())
+                    .eq("status", 1)
+                    .ge("num", order.getNum())
+                    .setSql("num = num - " + order.getNum()));
+            if (deducted == 0) {
+                return new Result(Code.ADD_ERR, null, Msg.ADD_ERR);
+            }
         }
         LocalDateTime currentDateTime = LocalDateTime.now();
         order.setCreateTime(currentDateTime);

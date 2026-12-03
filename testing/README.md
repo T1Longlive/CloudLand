@@ -1,6 +1,7 @@
 # 测试体系：从 0 到全面
 
-> 2026-11-16 重建。旧体系快照在 git tag `v1-legacy-test-suite`，随时可 `git show <tag>:<path>` 对照。
+> 2026-11-16 重建；2026-12-03 补齐服务集成测试、覆盖率真门禁、安全扫描与可回滚部署。
+> 旧体系快照在 git tag `v1-legacy-test-suite`，随时可 `git show <tag>:<path>` 对照。
 
 ## 一句话说明这份代码的定位
 
@@ -92,31 +93,48 @@ src/test/java/                       # 单元测试（JUnit 5）
 │   ├── CodeTest.java                #   码表白名单契约（含反射扫描）
 │   └── ResultTest.java              #   统一响应结构契约
 ├── com/cloudland/service/impl/
-│   └── Order2ServiceImplTest.java   #   金额/库存/归属/回滚不变量（Mockito）
+│   ├── Order2ServiceImplTest.java   #   金额/库存/归属/回滚不变量（Mockito）
+│   ├── LandServiceImplTest.java     #   土地文件编排 + 分页路径前缀
+│   ├── ProductServiceImplTest.java  #   产品图片生命周期 + 分页委托
+│   ├── TrolleyServiceImplTest.java  #   购物车 VO 组装 + 归属校验
+│   └── MsgServiceImplTest.java      #   留言分页委托
+├── com/cloudland/integration/
+│   └── OrderFlowIT.java             #   Testcontainers 真实 MySQL/Redis 的写路径集成
 ├── com/cloudland/config/
 │   └── StoragePropertiesTest.java   #   存储路径归一化与拼接
 └── com/cloudland/util/
     ├── JwtUtilsTest.java            #   JWT 签发/解析/篡改/过期
     └── FileUtilTest.java            #   命名/打包/删除契约（@TempDir 隔离）
 
+lombok.config                        #   Lombok 生成代码不计入 JaCoCo（避免样板稀释覆盖率）
+
 .github/workflows/
-├── ci.yml                           # 单元 + 接口 + 端到端 + 汇总门禁
-└── build-deploy.yml                 # workflow_run 监听 CI，CI 红则部署不触发
+├── ci.yml                           # 单元 + 集成 + 接口 + 前端 + 端到端 + 汇总门禁
+├── build-deploy.yml                 # workflow_call 复用 ci.yml；生产审批 + 部署后探活 + 自动回滚
+├── rollback.yml                     # 手动回滚（按 commit SHA，支持生产/预发）
+├── security.yml                     # gitleaks + CodeQL（Java/JS）
+└── dependabot.yml                   # 依赖与基础镜像的周度更新
 ```
 
-## 实测基线（2026-11-17 本地）
+## 实测基线（2026-12-03 本地）
 
 | 层 | 用例数 | 结果 | 耗时 | 依赖 |
 |---|---|---|---|---|
-| 单元（JUnit 5） | 82（58 个 @Test + 2 个参数化展开 24） | 全绿 | ~1s | 无外部依赖；JaCoCo 行覆盖基线 25.3% |
-| 接口（pytest） | 116（collect 实测：105 passed + 3 skipped + 8 xfailed） | 全绿 | ~10s | MySQL + Redis + 后端 |
-| 端到端（Playwright / WebKit） | 7 | 连续 3 轮全绿 | ~15s | 后端 + MySQL + Redis + 前端 |
-| 前端单测（Vitest / jsdom） | 21 | 全绿；utils+config 行覆盖 100%，阈值 90/80 | ~1s | 无外部依赖（需 Node ≥ 22） |
+| 单元（JUnit 5） | 113 | 全绿 | ~2s | 无外部依赖；JaCoCo 单测行覆盖 41.4% / 分支 40.0% |
+| 集成（JUnit 5 + Testcontainers） | 11 | 需 Docker，CI 执行 | ~1~2min | 真实 MySQL 8 + Redis 7 |
+| 接口（pytest） | collect 116（100 个 test 函数） | 其中 6 条 xfail 缺陷记录 | ~10s | MySQL + Redis + 后端 |
+| 端到端（Playwright / WebKit + Chromium） | 10 | 连续多轮全绿 | ~20s | 后端 + MySQL + Redis + 前端 |
+| 前端单测（Vitest / jsdom） | 33 | 全绿；utils+config 行覆盖 100%，阈值 90/80 | ~1s | 无外部依赖（需 Node ≥ 22） |
 | 支付回调（自动化） | 3 | 验签通过→改单、重复投递幂等、篡改被拒、非成功状态忽略 | ~1s | 需一对配对密钥（CI 现场生成） |
 | 稳定性 | — | 三轮结果一致、临时数据零残留 | — | — |
-| 门禁有效性 | — | 故意让一条单测失败 → `BUILD FAILURE` | — | 已实测 |
+| 门禁有效性 | — | `mvn verify` 合并单测+集成做 JaCoCo check；阈值行 40% / 分支 30% / 指令 35% | — | 已实测单测口径通过 |
 
-`xfailed` 是**有意的**：那是 8 条已确认缺陷的"缺陷记录用例"，见下一节。
+> 覆盖率口径说明：`lombok.config` 让 Lombok 生成的 getter/setter/equals 不计入统计，
+> 否则大量样板代码会稀释分母。集成测试通过 failsafe 在 `mvn verify` 阶段执行，
+> 与单测共用一份 `jacoco.exec`；CI 的 integration 作业跑的就是 `mvn verify`。
+
+`xfailed` 是**有意的**：8 条已确认缺陷中，6 条仍以缺陷记录形式保留（见下一节）；
+原 #7/#8 两条并发缺陷已在 2026-12-03 修复，用例已转为正式断言（p0 回归）。
 
 ## 这套框架抓到的真实缺陷（8 个，全部已固化为用例）
 
@@ -128,14 +146,22 @@ src/test/java/                       # 单元测试（JUnit 5）
 | 4 | `POST /msg/page` 的 `phone` 条件被静默忽略 | 后台按手机号搜索返回全部数据，运营据此判断"这人没留过言" | `test_msg.py::test_msg_page_filter_by_phone_returns_nothing` |
 | 5 | 注册缺 `detailedAddress` 返回 500 | 服务端无参数校验，5xx + 堆栈外泄 | `test_auth.py::test_register_without_detailed_address` |
 | 6 | `POST /user/page` 的 `phone` 条件被静默忽略 | 与 #4 同源：后台按手机号核对用户，拿到的是全表，会对错的人做改绑/禁用 | `test_user.py::test_page_users_filter_by_phone_must_narrow_results` |
-| 7 | 并发下单**超卖**：库存 1 件，10 路并发 8 单成交 | 库存扣减是「读 → 判断 → 写回绝对值」，SELECT 不加锁，两个事务读同一旧值就都放行 | `test_concurrency.py::test_concurrent_orders_must_not_oversell` |
-| 8 | 并发下单**丢失更新**：库存 20、8 单全成交，只扣 1~2 | 与 #7 同源（写回绝对值导致 lost update），库存充足时表现为少扣而不是多卖 | `test_concurrency.py::test_concurrent_orders_must_not_lose_stock_updates` |
+| 7 | 并发下单**超卖**：库存 1 件，10 路并发 8 单成交 | 库存扣减是「读 → 判断 → 写回绝对值」，SELECT 不加锁，两个事务读同一旧值就都放行 | `test_concurrency.py::test_concurrent_orders_must_not_oversell`（✅ 已修复，转 p0 回归） |
+| 8 | 并发下单**丢失更新**：库存 20、8 单全成交，只扣 1~2 | 与 #7 同源（写回绝对值导致 lost update），库存充足时表现为少扣而不是多卖 | `test_concurrency.py::test_concurrent_orders_must_not_lose_stock_updates`（✅ 已修复，转 p0 回归） |
+
+> **2026-12-03 修复说明**：`Order2ServiceImpl` 的库存扣减/回补改为条件原子 UPDATE
+> （`UPDATE product SET num = num ± n WHERE ... AND num >= n`），土地释放改为
+> `WHERE status = 0` 的条件更新；定时清理 `OrderClear` 同步改为原子回补，
+> 避免它和手动删单并发时重复回补/丢失更新。同步补了 Testcontainers 集成测试，在真实 MySQL 行锁下
+> 验证「10 路抢 1 件只成功 1 单」「8 路并发精确扣减 8」。
 
 **#6 是怎么被发现的**（值得一提的路径）：写 E2E 时要按手机号定位"刚注册的临时账号"以便清理，结果每次捞回来的都是全表。造数工具反过来把产品缺陷暴露了出来——这也是为什么测试框架要自己造数、自己清数，而不是依赖现成数据。
 
 **为什么用 `xfail(strict=True)` 记缺陷而不是写进文档**：
 后端一修复，该用例会变成 XPASS，strict 模式立即让测试转红，强制你回来把它改成正式断言。
 缺陷记录因此不会"烂在文档里"，而是变成一条会自己催你的待办。
+2026-12-03 的并发修复就是按这个机制落地的：#7/#8 转正为 p0 回归断言，
+其余 6 条仍保持 xfail，等待排期。
 
 ## 怎么跑
 
@@ -153,11 +179,12 @@ mysql -h127.0.0.1 -uroot -p123456 cloudland < data/seed/seed_test_accounts.sql
 
 # 接口测试
 ./.venv/Scripts/ruff.exe check .                              # 静态检查（CI 卡 errors）
-./.venv/Scripts/python.exe -m pytest                            # 全量 116 条（collect 实测）
+./.venv/Scripts/python.exe -m pytest                            # 全量（collect 116）
 ./.venv/Scripts/python.exe -m pytest -m smoke                   # 核心链路 47 条
 ./.venv/Scripts/python.exe -m pytest -m "smoke or p0"            # CI 里 PR 跑的集合，79 条
 ./.venv/Scripts/python.exe -m pytest --alluredir=allure-results  # 带报告
-./.venv/Scripts/python.exe -m pytest --cov=common --cov=services --cov-report=term-missing
+# 接口层不再用 --cov=common --cov=services 做门禁：
+# 那统计的是测试框架自身，不是生产代码。生产覆盖率由 JaCoCo 在 mvn verify 里衡量。
 ```
 ```bash
 # 回调用例（tests/test_alipay_notify.py）需要一对**配对**的支付宝密钥：
@@ -176,16 +203,20 @@ mysql -h127.0.0.1 -uroot -p123456 cloudland < data/seed/seed_test_accounts.sql
 ```
 
 ```bash
-# 单元测试（项目根目录）
-mvn test                                      # 82 条（58 @Test + 2 参数化展开 24）
+# 单元测试（项目根目录，不需要 Docker）
+mvn test                                      # 113 条，~2s
 mvn test -Dtest=JwtUtilsTest                  # 只跑一个类
 mvn test -Dtest=CodeTest#whitelistCoversAllConstants   # 只跑一个方法
+
+# 单元 + 集成 + 覆盖率门禁（需要 Docker：Testcontainers 起 MySQL/Redis）
+mvn verify                                    # CI integration 作业跑的就是这条
+mvn jacoco:report                             # 单独看覆盖率 HTML
 ```
 
 ```bash
 # 前端单测（在 vue 目录，Node ≥ 22：vitest 5 的 engines 要求）
 cd vue
-npm run test:unit          # 全量 21 条
+npm run test:unit          # 全量 33 条
 npm run test:unit:watch    # 改代码时挂着重跑
 npm run test:unit:cov      # 带覆盖率（CI 跑的就是这条，低于阈值直接失败）
 npm run lint               # ESLint（只卡 errors，warnings 只打印）
@@ -197,7 +228,7 @@ cd testing/e2e
 npm ci                                        # 首次
 npx playwright install webkit                 # 首次（CI 用 --with-deps）
 
-npx playwright test                           # 全量 7 条（自动拉起前端 dev server）
+npx playwright test                           # 全量 10 条（自动拉起前端 dev server）
 npx playwright test tests/login.spec.js       # 只跑登录
 npx playwright test --headed                  # 看着浏览器跑，调选择器时用
 npx playwright test --ui                      # 时间轴调试器
@@ -254,7 +285,8 @@ npx playwright show-report                    # 上次的 HTML 报告
 
 7. **`.github/workflows/ci.yml` + `build-deploy.yml`**
    看懂标志：能画清"测试红 → 镜像不推 → 服务器不动"的链路。
-   关键点：门禁靠 `workflow_run` 的事件依赖实现，不是靠人记得先看 CI。
+   关键点：门禁靠 `workflow_call` 把 ci.yml 变成部署流水线里的 `tests` 作业，
+   再由 `build.needs: tests` 实现依赖跳过，不是靠人记得先看 CI。
 
 ### 自己动手（检验是否真看懂）
 
@@ -267,12 +299,15 @@ npx playwright show-report                    # 上次的 HTML 报告
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| 1 | 接口框架：三层分离 + 双层断言 + 数据驱动 + Allure | ✅ 116 条（含契约/支付/购物车/订单写路径/支付宝回调） |
-| 2 | 单元测试：JUnit 5（后端）+ Vitest（前端纯逻辑） | ✅ 82 + 21 条；JaCoCo 度量 + Vitest 覆盖率阈值（90% 行 / 80% 分支） |
-| 3 | E2E：Playwright 覆盖登录、注册、下单 | ✅ 7 条 / 连续 3 轮全绿（含三级地址联动、自动造数清数） |
+| 1 | 接口框架：三层分离 + 双层断言 + 数据驱动 + Allure | ✅ collect 116 条（含契约/支付/购物车/订单写路径/支付宝回调） |
+| 2 | 单元测试：JUnit 5（后端）+ Vitest（前端纯逻辑） | ✅ 113 + 33 条；JaCoCo 门禁 40/30/35（原 25/8/14）+ 关键类 55%；Vitest 阈值 90% 行 / 80% 分支 |
+| 3 | E2E：Playwright 覆盖登录、注册、下单 | ✅ 10 条 / 连续多轮全绿（WebKit + Chromium） |
 | 4 | 数据治理：幂等 seed、造数工厂、自动清理 | ✅ 工厂 + 幂等 seed + API 清理 + Redis 键清理 + E2E 临时账号/产品自动删，三轮零残留 |
-| 5 | 质量门禁：CI 分层调度 + 部署门禁 | ✅ ci.yml 七个作业（unit/frontend/api/e2e/allure/gate/smoke）+ 调度 + workflow_run 闭环（仅 push 触发部署） |
+| 5 | 质量门禁：CI 分层调度 + 部署门禁 | ✅ ci.yml 八个作业（unit/integration/frontend/api/e2e/allure/gate/smoke）+ workflow_call 闭环 |
 | 6 | 工程纪律：ruff（Python）+ ESLint（Vue）静态检查 | ✅ 各自接入 CI，只卡 errors；顺手修掉 6 处 v-for 缺 key |
+| 7 | 服务集成测试：Testcontainers 真实 MySQL/Redis | ✅ 11 条，覆盖下单/并发/删单回补/土地锁地/支付回调 |
+| 8 | 供应链与密钥安全 | ✅ Dependabot + CodeQL（Java/JS）+ gitleaks；容器镜像仍由 Trivy 扫描 |
+| 9 | 可安全部署 | ✅ 生产 Environment 审批 + staging 手动通道 + 部署后 HTTP 探活 + 自动/手动回滚 |
 
 ## Stage 3（E2E）为什么这么设计
 
@@ -319,10 +354,29 @@ class 链 / nth-child / 兄弟结构  ← 禁止。今天能跑，改一次布�
 - 用户能不能点通、登录态在页面间是否延续、前端校验有没有真拦住 → E2E。
 - 同一个规则不要两边都写：一旦两边都写，改动时你要改两处，且不一致时说不清谁对。
 
+## CI / 部署 / 安全门禁怎么配
+
+| 能力 | 工作流 | 需要的人工配置 |
+|---|---|---|
+| 测试门禁 | `ci.yml`（被 `build-deploy.yml` 以 workflow_call 复用） | 分支保护勾选 `gate` 作业 |
+| 生产审批 | `build-deploy.yml` 的 `deploy` 作业 | Settings → Environments → `production` → Required reviewers |
+| 预发通道 | `build-deploy.yml` 的 `deploy-staging` | Variables 设 `STAGING_ENABLED=true`；Secrets 配 `STAGING_SERVER_HOST/USER/SSH_PRIVATE_KEY`（独立服务器） |
+| 部署后探活 + 自动回滚 | `deploy` / `deploy-staging` | 无需额外配置；回滚目标来自服务器 `/var/log/cloudland-current-tag` |
+| 手动回滚 | `rollback.yml` | 输入 commit SHA + 环境；production 会再走一次审批 |
+| 密钥扫描 | `security.yml`（gitleaks） | 无需配置；`--no-git` 只扫当前工作树 |
+| 代码扫描 | `security.yml`（CodeQL Java/JS） | 私有仓库需开启 GitHub Code Security（公开仓库免费） |
+| 依赖更新 | `dependabot.yml` | 无需配置；周一提 PR，大版本已禁用自动升级 |
+
+> ⚠️ 历史提醒：`application.yml` 里曾硬编码过一个可用的 QQ 邮箱授权码，已从 HEAD 移除并改为
+> 环境变量注入。**该授权码必须视为已泄露并立即轮换** —— gitleaks 的 `--no-git` 扫描不会
+> 追溯历史提交，改代码也不等于凭证失效。
+
 ## 下一步
 
-1. **前端单测扩容**：当前 21 条，只覆盖了 `utils/auth.js` 与 `config/app.js` 的纯函数；组件与页面编排仍交给 E2E，按需补充。
-2. **JaCoCo 阈值**：现在只有 25.3% 的度量，没有 check。基线收敛后按包设阈值，让它成为真门禁。
-3. **E2E 扩容**：后台（登录 → 土地/产品/订单管理）与"删除订单"“支付跳转"两条分支还没覆盖。
-4. **性能与可观测**：k6/vegeta 压 `/land/page`、`/product/page`；Prometheus + Grafana + Alertmanager 尚未落地。
-5. **后端 8 个 xfail 缺陷本体**：业务代码一行未动，修完把 xfail 改成正式断言。
+1. **覆盖率继续抬高**：当前单测口径 41.4% 行 / 40.0% 分支，下一阶段补 `UserServiceImpl`
+   与控制器切片后把阈值抬到 50%；不要为了数字去测 Lombok 样板代码。
+2. **剩余 6 条 xfail 缺陷**：按影响排期修复（密码哈希外泄、详情 500、分页 phone 条件被忽略、
+   注册缺字段 500），每修一条就按 #7/#8 的方式转成正式断言。
+3. **前端单测扩容**：当前 33 条，组件与页面编排仍主要交给 E2E，按需补充。
+4. **E2E 扩容**：后台（登录 → 土地/产品/订单管理）与“支付跳转”分支还没覆盖。
+5. **性能与可观测**：k6/vegeta 压 `/land/page`、`/product/page`；Prometheus + Grafana + Alertmanager 尚未落地。
