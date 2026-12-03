@@ -79,3 +79,11 @@ alipay:
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 健康检查：邮箱健康指示器在未配置授权码时会一直 DOWN，
+# 把 /actuator/health 整体拖成 503，导致 CI 里 API/E2E 的探活前置直接失败。
+# 默认关闭，生产按需用 MAIL_HEALTH_ENABLED=true 打开。
+management:
+  health:
+    mail:
+      enabled: ${MAIL_HEALTH_ENABLED:false}

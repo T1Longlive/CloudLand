@@ -16,7 +16,9 @@
     <properties>
         <java.version>1.8</java.version>
         <!-- Testcontainers 1.x 是最后一条支持 Java 8 的线；2.x 要求 Java 17+ -->
-        <testcontainers.version>1.19.8</testcontainers.version>
+        <!-- 1.20.x 内置 docker-java 3.4.x，能协商 Docker 29（最低 API 1.40）；
+             1.19.8 会硬编码请求 /v1.32/info 而被新版 Docker 拒绝 -->
+        <testcontainers.version>1.20.6</testcontainers.version>
     </properties>
     <dependencies>
         <dependency>

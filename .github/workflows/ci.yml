@@ -127,6 +127,12 @@ jobs:
     timeout-minutes: 25
     needs: unit
     if: github.event_name != 'schedule' || github.event.schedule == '0 18 * * *'
+    env:
+      # GitHub 托管 runner 的 Docker 29 已移除 1.40 以下的 API；
+      # Testcontainers 默认客户端版本过旧会被直接拒绝，
+      # 显式指定一个双方都支持的版本，避免 "client version 1.32 is too old"。
+      DOCKER_API_VERSION: '1.43'
+      TESTCONTAINERS_RYUK_DISABLED: 'true'
     steps:
       - uses: actions/checkout@v4
 
