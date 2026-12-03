@@ -339,13 +339,25 @@ jobs:
             set -euo pipefail
             export HOME=/root
 
-            # 首次部署时自动 clone（仓库是 public，无需凭据）。
-            # 后续部署复用同一目录，只做 fetch/reset。
+            # 首次部署时自动 clone。
+            # 必须走服务器已有的 SSH 别名：国内机器访问 github.com 的 HTTPS 经常
+            # 卡在 TLS/握手阶段（实测 clone 会一直挂住），而 deploy key 通道是通的。
+            # 该别名在 /root/.ssh/config 里指向 cloudland_deploy 私钥。
             if [ ! -d /root/cloudland-staging/.git ]; then
               echo "首次部署：clone 到 /root/cloudland-staging"
-              git clone --branch main https://github.com/T1Longlive/CloudLand.git /root/cloudland-staging
+              git -c pack.threads=1 clone --branch main git@github.com-cloudland:T1Longlive/CloudLand.git /root/cloudland-staging
             fi
             cd /root/cloudland-staging
+
+            # 上一次 clone 中断可能留下空 .git（没有提交、工作区为空），
+            # fetch 会报错。直接判 HEAD 是否可解析，坏了就重建目录。
+            if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
+              echo "::warning::检测到不完整的仓库，重新 clone"
+              cd /
+              rm -rf /root/cloudland-staging
+              git -c pack.threads=1 clone --branch main git@github.com-cloudland:T1Longlive/CloudLand.git /root/cloudland-staging
+              cd /root/cloudland-staging
+            fi
 
             # .env 含数据库/Redis/JWT 密码，不进仓库。
             # 预发与生产连的是同一套 MySQL/Redis（库不同），首次直接复用生产 .env；
