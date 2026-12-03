@@ -69,9 +69,14 @@ test.describe('登录', () => {
 
   test('未登录访问个人中心 → 被路由守卫弹回首页', async ({ page }) => {
     // 这条不测登录，测的是"守卫真的在拦"。守卫失效时上面的用例全绿，用户却能裸奔。
-    await page.goto('/user');
+    //
+    // waitUntil: 'commit' 不能省：默认等 load 事件，而守卫在导航过程中就会
+    // 弹出 warning（默认 3 秒后消失）。Chromium 上导航较慢，等 goto 返回时
+    // 提示已经消失，断言必然超时；WebKit 恰好更快所以能过 —— 典型的环境相关 flake。
+    // 改成 commit 后，goto 一提交就返回，断言能在提示还在时开始等待。
+    await page.goto('/user', { waitUntil: 'commit' });
 
-    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByText('请先在首页右上方登录!')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
   });
 });
