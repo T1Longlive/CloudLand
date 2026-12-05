@@ -1,0 +1,2 @@
+WARNING  conftest:conftest.py:154 数据库直连不可用，跳过已支付订单的物理清理：No module named 'pymysql'
+WARNING  conftest:conftest.py:423 沙箱 下单沙箱-445b2d13 退出时状态漂移，已按快照强制恢复
