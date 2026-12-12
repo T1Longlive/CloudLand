@@ -1,0 +1,3 @@
+GET http://127.0.0.1:9090/api/resource/landFile/Land_223/Images/Img_223_252667.png
+耗时 2.6ms
+HTTP 200

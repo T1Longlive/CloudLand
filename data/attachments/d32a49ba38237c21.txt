@@ -1,0 +1,3 @@
+DELETE http://127.0.0.1:9090/api/order/82
+耗时 11.1ms
+HTTP 200

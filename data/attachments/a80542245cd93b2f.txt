@@ -1,0 +1,1 @@
+WARNING  conftest:conftest.py:423 沙箱 下单沙箱-b470a085 退出时状态漂移，已按快照强制恢复
