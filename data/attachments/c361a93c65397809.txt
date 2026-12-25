@@ -1,0 +1,3 @@
+GET http://127.0.0.1:9090/api/resource/productFile/product_47c3862d-b92b-4f87-a14e-a8882a52dade.png
+耗时 3.0ms
+HTTP 404
